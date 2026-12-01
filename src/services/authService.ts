@@ -144,9 +144,7 @@ class AuthService {
       return this.currentProfile;
     }
 
-    const res = await this.signIn(email);
-    if (!res.profile) throw new Error(res.error || 'Login failed');
-    return res.profile;
+    throw new Error('Password sign-in is unavailable in local demo mode. Configure Supabase Auth or use a demo profile.');
   }
 
   public async signup(email: string, password: string, fullName: string, _role: UserRole = 'student'): Promise<UserProfile> {
@@ -166,23 +164,7 @@ class AuthService {
       return this.currentProfile;
     }
 
-    const res = await this.signUp(email, fullName, 'student');
-    if (!res.profile) throw new Error(res.error || 'Signup failed');
-    return res.profile;
-  }
-
-  public async signUp(email: string, fullName: string, _role: UserRole = 'student'): Promise<{ success: boolean; profile?: UserProfile; error?: string }> {
-    try {
-      const newProfile: UserProfile = {
-        id: `usr-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        email: email.trim(), fullName: fullName.trim(), role: 'student', createdAt: new Date().toISOString()
-      };
-      this.currentProfile = newProfile;
-      this.saveLocalSession();
-      return { success: true, profile: newProfile };
-    } catch (err: unknown) {
-      return { success: false, error: err instanceof Error ? err.message : 'Sign up failed' };
-    }
+    throw new Error('Account creation requires Supabase Auth. Local demo mode does not create real accounts.');
   }
 
   public async signIn(email: string, role: UserRole = 'student'): Promise<{ success: boolean; profile?: UserProfile; error?: string }> {
