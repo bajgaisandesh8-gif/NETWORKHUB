@@ -42,7 +42,7 @@ import { Network3DView } from '../components/Network3DView';
 import { evaluateTopologyDesign } from '../utils/designScorer';
 import { databaseService } from '../services/databaseService';
 import { simulatePacketTrace } from '../utils/networkSimulator';
-import { runDiagnostics, performNetworkAudit, AuditResult } from '../utils/diagnosticEngine';
+import { runDiagnostics, performNetworkAudit } from '../utils/diagnosticEngine';
 import { isSameSubnet } from '../utils/subnetCalculator';
 
 interface TopologyLabPageProps {
@@ -448,7 +448,7 @@ export const TopologyLabPage: React.FC<TopologyLabPageProps> = ({ initialTopolog
 
   const ipValidation = selectedDevice ? getIpValidation(selectedDevice) : null;
   const designScore = evaluateTopologyDesign(topology);
-  const auditReport: AuditResult = performNetworkAudit(topology);
+  const auditReport = performNetworkAudit(topology);
 
   // Active Hop node highlight during trace
   const currentHopDeviceId = activeTraceResult && activeHopIndex >= 0 && activeHopIndex < activeTraceResult.hops.length
