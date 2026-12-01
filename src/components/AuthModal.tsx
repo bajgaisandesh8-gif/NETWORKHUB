@@ -81,7 +81,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
         <div className="space-y-1">
           <div className="flex items-center space-x-2">
             <div className="w-8 h-8 rounded-lg bg-cyan-950 text-cyan-400 border border-cyan-800/60 flex items-center justify-center font-mono font-bold">NL</div>
-            <h2 id="auth-title" className="text-lg font-bold text-white">{tab === 'login' ? 'Sign In to NET-LAB' : 'Create NET-LAB Account'}</h2>
+            <h2 id="auth-title" className="text-lg font-bold text-white">{isSupabaseConfigured ? (tab === 'login' ? 'Sign In to NET-LAB' : 'Create NET-LAB Account') : 'NET-LAB Demo Access'}</h2>
           </div>
           <p className="text-xs text-slate-400">{isSupabaseConfigured ? 'Secure account access powered by Supabase Auth.' : 'Local demo mode is active. Password login and account creation are disabled until Supabase Auth is configured. Use a demo profile below.'}</p>
         </div>
