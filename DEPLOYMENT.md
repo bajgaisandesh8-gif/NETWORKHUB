@@ -24,12 +24,12 @@ Optional server-only integrations:
 
 ## Database setup
 
-1. Review `supabase/migrations/001_initial_schema.sql` and the current RLS policies.
-2. Apply migrations to a non-production Supabase project first.
-3. Test signup/profile creation and cross-user access with separate test accounts.
-4. Do not run schema changes against production until the migration and rollback plan has been reviewed.
+1. Review `supabase/migrations/001_initial_schema.sql`, `002_auth_profile_provisioning.sql`, and `003_project_child_rls.sql`.
+2. Apply migrations 001–003 to a disposable non-production Supabase project in order.
+3. Test profile creation, email-confirmation flow, role-column restrictions, project ownership, and cross-user access with separate test accounts.
+4. Do not run schema changes against production until staging verification and a rollback plan have been reviewed.
 
-The current migration and client persistence contracts are under remediation. See [the Phase 3 Supabase remediation plan](./docs/PHASE-3-SUPABASE-REMEDIATION-PLAN.md). Do not assume all cloud workspace modules are production-ready until those checks pass.
+Supabase Auth and workspace data persistence are separate: workspace data is still stored in browser localStorage and is not cloud-synchronized. See [the Phase 3 Supabase remediation plan](./docs/PHASE-3-SUPABASE-REMEDIATION-PLAN.md), [profile provisioning](./docs/PHASE-3.2-PROFILE-PROVISIONING.md), and [tenant isolation](./docs/PHASE-3.3-RLS-AND-TENANT-ISOLATION.md). Do not assume cloud workspace modules are production-ready until those checks pass and a cloud persistence implementation is separately delivered.
 
 ## Build and run
 
