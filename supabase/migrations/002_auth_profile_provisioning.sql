@@ -73,3 +73,35 @@ GRANT UPDATE (full_name) ON TABLE public.profiles TO authenticated;
 
 -- Trigger functions are not callable as ordinary client RPCs.
 REVOKE ALL ON FUNCTION public.handle_new_auth_user() FROM PUBLIC, anon, authenticated;
+
+-- Keep non-privileged profile fields aligned when a user changes their email
+-- or display name through Supabase Auth. Never copy role from metadata.
+CREATE OR REPLACE FUNCTION public.handle_auth_user_profile_update()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  UPDATE public.profiles
+  SET email = NEW.email,
+      full_name = COALESCE(
+        NULLIF(BTRIM(NEW.raw_user_meta_data ->> 'full_name'), ''),
+        public.profiles.full_name
+      ),
+      updated_at = pg_catalog.now()
+  WHERE id = NEW.id
+    AND NEW.email IS NOT NULL
+    AND BTRIM(NEW.email) <> '';
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_auth_user_updated_netlab ON auth.users;
+CREATE TRIGGER on_auth_user_updated_netlab
+AFTER UPDATE OF email, raw_user_meta_data ON auth.users
+FOR EACH ROW
+EXECUTE FUNCTION public.handle_auth_user_profile_update();
+
+REVOKE ALL ON FUNCTION public.handle_auth_user_profile_update() FROM PUBLIC, anon, authenticated;
