@@ -2,7 +2,9 @@ name: NetworkHub Quality Check
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - phase-1/audit-and-foundation
   pull_request:
     branches: [main]
 
