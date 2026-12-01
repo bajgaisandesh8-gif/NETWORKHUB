@@ -34,7 +34,7 @@ The current migration and client persistence contracts are under remediation. Do
 ## Build and run
 
 ```bash
-npm install
+npm ci
 npm run lint
 npm test
 npm run build
@@ -49,7 +49,7 @@ The frontend bundle is written to `dist/`. The Express server bundle is written 
 FROM node:22-alpine AS build
 WORKDIR /app
 COPY package.json bun.lock ./
-RUN npm install --no-audit --no-fund
+RUN npm ci --no-audit --no-fund
 COPY . .
 RUN bun run build
 
