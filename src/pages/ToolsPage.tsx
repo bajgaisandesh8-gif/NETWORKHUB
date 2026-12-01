@@ -309,7 +309,7 @@ ip route 0.0.0.0 0.0.0.0 10.0.0.1
     setTimeout(() => {
       try {
         const [address, prefixText] = scanSubnetInput.trim().split('/');
-        if (!address || prefixText === undefined || !/^\\d{1,2}$/.test(prefixText)) {
+        if (!address || prefixText === undefined || !/^\d{1,2}$/.test(prefixText)) {
           throw new Error('Enter a valid IPv4 CIDR, for example 192.168.1.0/24.');
         }
 
@@ -324,9 +324,11 @@ ip route 0.0.0.0 0.0.0.0 10.0.0.1
         ];
 
         const results = fixtures
-          .map(fixture => ({ ...fixture, ip: numberToIp(firstHost + fixture.offset) }))
-          .filter(host => ipToNumber(host.ip) <= lastHost)
-          .map(({ offset: _offset, ...host }) => host);
+          .filter(fixture => firstHost + fixture.offset <= lastHost)
+          .map(({ offset: _offset, ...fixture }) => ({
+            ...fixture,
+            ip: numberToIp(firstHost + _offset)
+          }));
 
         setScannedHosts(results);
         setScanMessage(results.length
@@ -764,6 +766,8 @@ ip route 0.0.0.0 0.0.0.0 10.0.0.1
               </button>
             </div>
           </div>
+
+          <div role="status" aria-live="polite" className="rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-slate-400">{scanMessage}</div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
