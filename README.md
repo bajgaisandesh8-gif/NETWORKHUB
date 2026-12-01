@@ -35,7 +35,7 @@ NET-LAB is a local-first networking education and simulation workspace for stude
 ```bash
 git clone https://github.com/bajgaisandesh8-gif/NETWORKHUB.git
 cd NETWORKHUB
-npm install
+npm ci
 cp .env.example .env
 npm run dev
 ```
