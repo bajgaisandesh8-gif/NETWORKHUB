@@ -19,6 +19,13 @@ function isTopologyInput(value: unknown): value is { devices: unknown[]; connect
   return Array.isArray(candidate.devices) && Array.isArray(candidate.connections);
 }
 
+function internalError(res: Response, code: string) {
+  return res.status(500).json({
+    success: false,
+    error: { code, message: 'The request could not be completed. Please try again later.' }
+  });
+}
+
 function invalidInput(res: Response, message: string) {
   return res.status(400).json({
     success: false,
@@ -87,11 +94,13 @@ apiRouter.post('/simulation/trace', (req: Request, res: Response) => {
     if (!isTopologyInput(topology) || typeof source !== 'string' || !source.trim() || typeof destination !== 'string' || !destination.trim()) return invalidInput(res, 'A valid topology, source device name, and destination device name are required.');
     const effectivePort = port ?? 80;
     if (typeof effectivePort !== 'number' || !Number.isInteger(effectivePort) || effectivePort < 1 || effectivePort > 65535) return invalidInput(res, 'Port must be an integer between 1 and 65535.');
-    const effectiveProtocol = typeof protocol === 'string' && protocol.trim() ? protocol : 'ICMP';
-    const result = simulatePacketTrace(topology, source, destination, effectiveProtocol, effectivePort);
+    const allowedProtocols = ['ICMP', 'HTTP', 'HTTPS', 'DNS', 'SSH', 'DHCP', 'ARP', 'FTP', 'TELNET'];
+    const effectiveProtocol = protocol === undefined ? 'ICMP' : protocol;
+    if (typeof effectiveProtocol !== 'string' || !allowedProtocols.includes(effectiveProtocol.toUpperCase())) return invalidInput(res, 'Protocol must be one of the supported simulation protocols.');
+    const result = simulatePacketTrace(topology, source, destination, effectiveProtocol.toUpperCase(), effectivePort);
     res.json({ success: true, data: result });
   } catch (err: any) {
-    res.status(500).json({ success: false, error: { code: 'SIMULATION_ERROR', message: err.message } });
+    internalError(res, 'SIMULATION_ERROR');
   }
 });
 
@@ -105,7 +114,7 @@ apiRouter.post('/diagnostics/evaluate', (req: Request, res: Response) => {
     const report = runDiagnostics(topology, sourceDeviceId, targetDeviceId);
     res.json({ success: true, data: report });
   } catch (err: any) {
-    res.status(500).json({ success: false, error: { code: 'DIAGNOSTIC_ERROR', message: err.message } });
+    internalError(res, 'DIAGNOSTIC_ERROR');
   }
 });
 
@@ -117,7 +126,7 @@ apiRouter.post('/topologies/evaluate-score', (req: Request, res: Response) => {
     const evaluation = evaluateTopologyDesign(topology);
     res.json({ success: true, data: evaluation });
   } catch (err: any) {
-    res.status(500).json({ success: false, error: { code: 'EVALUATION_ERROR', message: err.message } });
+    internalError(res, 'EVALUATION_ERROR');
   }
 });
 
@@ -130,7 +139,7 @@ apiRouter.post('/terminal/execute', (req: Request, res: Response) => {
     const output = executeSimulatedCommand(command, selectedDeviceId || '', topology);
     res.json({ success: true, data: output });
   } catch (err: any) {
-    res.status(500).json({ success: false, error: { code: 'TERMINAL_ERROR', message: err.message } });
+    internalError(res, 'TERMINAL_ERROR');
   }
 });
 
