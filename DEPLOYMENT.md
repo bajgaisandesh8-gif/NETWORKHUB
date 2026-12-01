@@ -29,7 +29,7 @@ Optional server-only integrations:
 3. Test signup/profile creation and cross-user access with separate test accounts.
 4. Do not run schema changes against production until the migration and rollback plan has been reviewed.
 
-The current migration and client persistence contracts are under remediation. Do not assume all cloud workspace modules are production-ready until those checks pass.
+The current migration and client persistence contracts are under remediation. See [the Phase 3 Supabase remediation plan](./docs/PHASE-3-SUPABASE-REMEDIATION-PLAN.md). Do not assume all cloud workspace modules are production-ready until those checks pass.
 
 ## Build and run
 
@@ -75,15 +75,14 @@ Provide the production environment variables through the container platform. Do 
 - Supabase RLS and profile provisioning have been verified if cloud auth is enabled.
 - Preview deployment and API smoke tests pass before production promotion.
 
-
 ## Vercel
 
-The repository includes a root-level `server.ts` Express entry point. Vercel supports Express applications and serves static assets from `public/**`; Express `express.static()` is not the static-asset delivery path on Vercel. The Vite build is therefore configured to emit the frontend into `public/`, while keeping its source manifest in `static/`.
+The repository includes a root-level `server.ts` Express entry point. Vercel supports Express applications and serves static assets from `public/**`; Express `express.static()` is not the static-asset delivery path on Vercel. The Vite build is configured to emit the frontend into `public/`, while keeping its source manifest in `static/`.
 
 - Build command: `npm run build`
 - Framework: Express (auto-detected or pinned in `vercel.json`)
 - Static assets: generated into `public/`
 - Function include files: `public/**` for the SPA fallback
-- Preview: push the feature branch after connecting the repository to the intended Vercel project
+- Preview target: use the feature branch and verify the resulting preview URL before release
 
-The connected Vercel workspace was not able to identify the existing `networkhub-rouge` project during this audit. Do not assume a deployment has occurred until the correct Vercel team/project is connected and a preview URL is verified.
+**Current deployment blocker (2026-12-01):** The connected Vercel account exposes the `SANDESH` Hobby team but no linked project for this repository. An isolated `networkhub-phase1-preview` deployment was attempted from `phase-1/audit-and-foundation` with target `preview`; Vercel returned HTTP 403 because this account cannot create a project. No project, deployment, domain, or production setting was created or changed. Resume deployment when project-creation permission is available or the repository is linked to an existing project.
