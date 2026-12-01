@@ -78,7 +78,7 @@ class AuthService {
 
     const { data, error } = await supabase
       .from('profiles')
-      .select('id, full_name, role, avatar_url, created_at')
+      .select('id, full_name, role, created_at')
       .eq('id', userId)
       .maybeSingle();
 
@@ -108,7 +108,6 @@ class AuthService {
       email,
       fullName: data.full_name || email.split('@')[0] || 'Networking Student',
       role,
-      avatarUrl: data.avatar_url || undefined,
       createdAt: data.created_at || new Date().toISOString()
     };
     this.notifyListeners();
