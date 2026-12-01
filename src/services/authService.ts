@@ -1,6 +1,7 @@
 import { isSupabaseConfigured, supabase } from './supabaseClient';
+import { isUserRole, normalizeDatabaseRole, type UserRole } from '../utils/userRoles';
 
-export type UserRole = 'student' | 'instructor' | 'admin';
+export type { UserRole } from '../utils/userRoles';
 
 export interface UserProfile {
   id: string;
@@ -12,9 +13,6 @@ export interface UserProfile {
 }
 
 const AUTH_STORAGE_KEY = 'netlab_auth_session';
-
-const isUserRole = (value: unknown): value is UserRole =>
-  value === 'student' || value === 'instructor' || value === 'admin';
 
 class AuthService {
   private currentProfile: UserProfile | null = null;
@@ -97,7 +95,14 @@ class AuthService {
       return;
     }
 
-    const role: UserRole = isUserRole(data.role) ? data.role : 'student';
+    const role = normalizeDatabaseRole(data.role);
+    if (!role) {
+      console.error('Unsupported database profile role; refusing to create an application session.');
+      this.currentProfile = null;
+      this.notifyListeners();
+      return;
+    }
+
     this.currentProfile = {
       id: data.id,
       email,
