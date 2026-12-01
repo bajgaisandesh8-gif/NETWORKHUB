@@ -64,7 +64,7 @@ VITE_SUPABASE_ANON_KEY="your-anon-public-key"`;
               <p className="text-slate-300 leading-relaxed">
                 {isSupabaseConfigured
                   ? 'Supabase Auth is configured, but workspace data is still stored in this browser. Cloud sync for topologies, projects, and progress is not implemented yet.'
-                  : 'All topologies, labs, notes, and progress are saved in your browser localStorage. No data is lost between refreshes.'
+                  : 'Topologies, labs, notes, and progress are stored in this browser only. Clearing browser storage or switching devices will not preserve this data.'
                 }
               </p>
             </div>
