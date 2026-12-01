@@ -445,13 +445,13 @@ ip route 0.0.0.0 0.0.0.0 10.0.0.1
             <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
               <div className="text-[10px] text-slate-500 uppercase">Address Class & Scope</div>
               <div className="flex items-center space-x-2">
-                <span className="px-2 py-0.5 rounded bg-cyan-950 text-cyan-400 font-bold border border-cyan-800/60">Class {ipAnalysis.class}</span>
-                <span className={`px-2 py-0.5 rounded font-bold border ${ipAnalysis.isPrivate ? 'bg-purple-950 text-purple-400 border-purple-800/60' : 'bg-emerald-950 text-emerald-400 border-emerald-800/60'}`}>
+                <span className="px-2 py-0.5 rounded bg-cyan-950 text-cyan-400 font-bold border border-cyan-800/60">Class {ipAnalysis.type}</span>
+                <span className={`px-2 py-0.5 rounded font-bold border ${ipAnalysis.isRfc1918 ? 'bg-purple-950 text-purple-400 border-purple-800/60' : 'bg-emerald-950 text-emerald-400 border-emerald-800/60'}`}>
                   {ipAnalysis.scope}
                 </span>
               </div>
               <p className="text-slate-400 text-[11px] font-sans pt-1">
-                {ipAnalysis.isPrivate ? 'RFC 1918 Private range. Non-routable on public internet without NAT.' : 'Public globally routable IPv4 address.'}
+                {ipAnalysis.isRfc1918 ? 'RFC 1918 Private range. Non-routable on public internet without NAT.' : 'Public globally routable IPv4 address.'}
               </p>
             </div>
           </div>
@@ -523,7 +523,7 @@ ip route 0.0.0.0 0.0.0.0 10.0.0.1
             <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
               <div className="text-[10px] text-slate-500 uppercase">32-Bit Binary Mask Representation</div>
               <div className="text-xs font-mono text-cyan-300 tracking-wider break-all">
-                {subnetResult.binaryMask}
+                {subnetResult.maskBinary}
               </div>
             </div>
           </div>
