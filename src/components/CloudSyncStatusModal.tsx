@@ -1,6 +1,6 @@
 import React from 'react';
-import { X, Database, CheckCircle2, AlertCircle, HardDrive, Cloud, Key, Copy, Check } from 'lucide-react';
-import { isSupabaseConfigured, supabaseConfigState } from '../services/supabaseClient';
+import { X, Database, HardDrive, Cloud, Key, Copy, Check } from 'lucide-react';
+import { isSupabaseConfigured } from '../services/supabaseClient';
 
 interface CloudSyncStatusModalProps {
   isOpen: boolean;
@@ -63,7 +63,7 @@ VITE_SUPABASE_ANON_KEY="your-anon-public-key"`;
               </div>
               <p className="text-slate-300 leading-relaxed">
                 {isSupabaseConfigured
-                  ? 'Your topologies, projects, and lab attempts are being synchronized to your Supabase PostgreSQL cloud database.'
+                  ? 'Supabase Auth is configured, but workspace data is still stored in this browser. Cloud sync for topologies, projects, and progress is not implemented yet.'
                   : 'All topologies, labs, notes, and progress are saved in your browser localStorage. No data is lost between refreshes.'
                 }
               </p>
@@ -80,11 +80,11 @@ VITE_SUPABASE_ANON_KEY="your-anon-public-key"`;
             </div>
             <div className="flex justify-between items-center text-slate-400">
               <span>PostgreSQL Schema:</span>
-              <span className="text-slate-200">/supabase/migrations/001_initial_schema.sql</span>
+              <span className="text-slate-200">/supabase/migrations/</span>
             </div>
             <div className="flex justify-between items-center text-slate-400">
               <span>Row-Level Security:</span>
-              <span className="text-emerald-400">RLS Policies Defined</span>
+              <span className="text-amber-400">Review required before cloud data access</span>
             </div>
           </div>
 
