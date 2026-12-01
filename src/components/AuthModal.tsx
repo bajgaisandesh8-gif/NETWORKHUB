@@ -15,6 +15,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   if (!isOpen) return null;
@@ -24,11 +25,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
     setPassword('');
     setName('');
     setError(null);
+    setNotice(null);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setNotice(null);
     setLoading(true);
 
     try {
@@ -38,7 +41,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
       onSuccess(user);
       onClose();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Authentication failed.');
+      const message = err instanceof Error ? err.message : 'Authentication failed.';
+      if (message.startsWith('Account created. Please check your email')) {
+        setNotice(message);
+      } else {
+        setError(message);
+      }
     } finally {
       setLoading(false);
     }
@@ -88,12 +96,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
 
         {isSupabaseConfigured && (
         <div className="flex rounded-xl bg-slate-950 p-1 border border-slate-800 font-mono text-xs">
-          <button type="button" onClick={() => { setTab('login'); setError(null); }} className={`flex-1 py-1.5 rounded-lg transition font-semibold ${tab === 'login' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}>Sign In</button>
-          <button type="button" onClick={() => { setTab('signup'); setError(null); }} className={`flex-1 py-1.5 rounded-lg transition font-semibold ${tab === 'signup' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}>Create Account</button>
+          <button type="button" onClick={() => { setTab('login'); setError(null); setNotice(null); }} className={`flex-1 py-1.5 rounded-lg transition font-semibold ${tab === 'login' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}>Sign In</button>
+          <button type="button" onClick={() => { setTab('signup'); setError(null); setNotice(null); }} className={`flex-1 py-1.5 rounded-lg transition font-semibold ${tab === 'signup' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}>Create Account</button>
         </div>
         )}
 
         {error && <div role="alert" className="p-3 rounded-xl bg-red-950/40 border border-red-800/60 text-red-300 text-xs flex items-center space-x-2"><AlertCircle size={14} className="shrink-0" /><span>{error}</span></div>}
+        {notice && <div role="status" className="p-3 rounded-xl bg-cyan-950/40 border border-cyan-800/60 text-cyan-200 text-xs">{notice}</div>}
 
         {isSupabaseConfigured && (
         <form onSubmit={handleSubmit} className="space-y-3 font-mono text-xs">
