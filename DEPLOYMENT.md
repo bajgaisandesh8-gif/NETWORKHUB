@@ -1,6 +1,6 @@
 # NET-LAB Deployment Guide
 
-NET-LAB is a Vite frontend served by an Express process. The production server serves the frontend from `dist/` and exposes the REST API under `/api`. Deploy it as a Node.js service (for example, a container or compatible Node host). A static-only hosting configuration is insufficient for the Express API.
+NET-LAB is a Vite frontend served by an Express process. The production server serves the frontend from `public/` and exposes the REST API under `/api`. Deploy it as a Node.js service (for example, a container or compatible Node host). A static-only hosting configuration is insufficient for the Express API.
 
 ## Environment variables
 
@@ -38,27 +38,27 @@ npm ci
 npm run lint
 npm test
 npm run build
-bun run start
+npm start
 ```
 
-The frontend bundle is written to `dist/`. The Express server bundle is written separately to `server-dist/` so it is not exposed by the static file server.
+The frontend bundle is written to `public/` (Vercel's static asset directory). The Express server bundle is written separately to `server-dist/` so it is not exposed by the static file server.
 
 ## Docker
 
 ```dockerfile
 FROM node:22-alpine AS build
 WORKDIR /app
-COPY package.json bun.lock ./
+COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
-RUN bun run build
+RUN npm run build
 
 FROM node:22-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/package.json ./package.json
-COPY --from=build /app/dist ./dist
+COPY --from=build /app/public ./public
 COPY --from=build /app/server-dist ./server-dist
 EXPOSE 3000
 CMD ["npm", "start"]
@@ -74,3 +74,16 @@ Provide the production environment variables through the container platform. Do 
 - CORS allowlist contains only intended origins.
 - Supabase RLS and profile provisioning have been verified if cloud auth is enabled.
 - Preview deployment and API smoke tests pass before production promotion.
+
+
+## Vercel
+
+The repository includes a root-level `server.ts` Express entry point. Vercel supports Express applications and serves static assets from `public/**`; Express `express.static()` is not the static-asset delivery path on Vercel. The Vite build is therefore configured to emit the frontend into `public/`, while keeping its source manifest in `static/`.
+
+- Build command: `npm run build`
+- Framework: Express (auto-detected or pinned in `vercel.json`)
+- Static assets: generated into `public/`
+- Function include files: `public/**` for the SPA fallback
+- Preview: push the feature branch after connecting the repository to the intended Vercel project
+
+The connected Vercel workspace was not able to identify the existing `networkhub-rouge` project during this audit. Do not assume a deployment has occurred until the correct Vercel team/project is connected and a preview URL is verified.
