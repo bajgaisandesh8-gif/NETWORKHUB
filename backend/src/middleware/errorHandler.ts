@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 
 export interface ApiError extends Error {
   statusCode?: number;
+  status?: number;
   code?: string;
 }
 
@@ -11,7 +12,7 @@ export function errorHandler(
   res: Response,
   _next: NextFunction
 ) {
-  const candidateStatus = Number(err.statusCode);
+  const candidateStatus = Number(err.statusCode ?? err.status);
   const statusCode = Number.isInteger(candidateStatus) && candidateStatus >= 400 && candidateStatus <= 599
     ? candidateStatus
     : 500;
