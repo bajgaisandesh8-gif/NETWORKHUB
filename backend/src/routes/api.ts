@@ -1,4 +1,5 @@
 import { Router, Request, Response } from 'express';
+import type { NetworkTopology } from '../../../src/types';
 import { calculateSubnet, calculateVLSM, analyzeIP } from '../../../src/utils/subnetCalculator';
 import { simulatePacketTrace } from '../../../src/utils/networkSimulator';
 import { runDiagnostics } from '../../../src/utils/diagnosticEngine';
@@ -12,6 +13,31 @@ import { PRESET_TOPOLOGIES } from '../../../src/data/topologiesData';
 import { ACHIEVEMENTS_DATA } from '../../../src/data/achievementsData';
 
 const apiRouter = Router();
+
+function isTopologyInput(value: unknown): value is NetworkTopology {
+  if (!value || typeof value !== 'object') return false;
+  const candidate = value as Record<string, unknown>;
+  return typeof candidate.id === 'string'
+    && typeof candidate.name === 'string'
+    && typeof candidate.createdAt === 'string'
+    && typeof candidate.updatedAt === 'string'
+    && Array.isArray(candidate.devices)
+    && Array.isArray(candidate.connections);
+}
+
+function internalError(res: Response, code: string) {
+  return res.status(500).json({
+    success: false,
+    error: { code, message: 'The request could not be completed. Please try again later.' }
+  });
+}
+
+function invalidInput(res: Response, message: string) {
+  return res.status(400).json({
+    success: false,
+    error: { code: 'INVALID_INPUT', message }
+  });
+}
 
 // Health Check
 apiRouter.get('/health', (req: Request, res: Response) => {
@@ -31,9 +57,8 @@ apiRouter.get('/health', (req: Request, res: Response) => {
 apiRouter.post('/tools/subnet', (req: Request, res: Response) => {
   try {
     const { ip, cidr } = req.body;
-    if (!ip) {
-      return res.status(400).json({ success: false, error: { code: 'INVALID_INPUT', message: 'IP address is required.' } });
-    }
+    if (typeof ip !== 'string' || !ip.trim()) return invalidInput(res, 'A valid IPv4 address string is required.');
+    if (cidr !== undefined && typeof cidr !== 'number' && typeof cidr !== 'string') return invalidInput(res, 'CIDR must be a number or dotted-decimal subnet mask.');
     const result = calculateSubnet(ip, cidr !== undefined ? cidr : 24);
     res.json({ success: true, data: result });
   } catch (err: any) {
@@ -44,10 +69,11 @@ apiRouter.post('/tools/subnet', (req: Request, res: Response) => {
 apiRouter.post('/tools/vlsm', (req: Request, res: Response) => {
   try {
     const { baseNetwork, baseCidr, subnets } = req.body;
-    if (!baseNetwork || !subnets || !Array.isArray(subnets)) {
-      return res.status(400).json({ success: false, error: { code: 'INVALID_INPUT', message: 'Base network and subnets array required.' } });
-    }
-    const results = calculateVLSM(baseNetwork, baseCidr || 24, subnets);
+    if (typeof baseNetwork !== 'string' || !baseNetwork.trim() || !Array.isArray(subnets) || subnets.length === 0) return invalidInput(res, 'Base network and a non-empty subnet requirements array are required.');
+    if (subnets.some((item: unknown) => !item || typeof item !== 'object' || typeof (item as Record<string, unknown>).name !== 'string' || typeof (item as Record<string, unknown>).hostsNeeded !== 'number' || !Number.isFinite((item as Record<string, number>).hostsNeeded) || (item as Record<string, number>).hostsNeeded <= 0)) return invalidInput(res, 'Each subnet requirement needs a name and a positive numeric hostsNeeded value.');
+    const effectiveBaseCidr = baseCidr ?? 24;
+    if (typeof effectiveBaseCidr !== 'number' || !Number.isInteger(effectiveBaseCidr)) return invalidInput(res, 'Base CIDR must be an integer.');
+    const results = calculateVLSM(baseNetwork, effectiveBaseCidr, subnets);
     res.json({ success: true, data: results });
   } catch (err: any) {
     res.status(400).json({ success: false, error: { code: 'VLSM_ERROR', message: err.message } });
@@ -56,8 +82,8 @@ apiRouter.post('/tools/vlsm', (req: Request, res: Response) => {
 
 apiRouter.get('/tools/ip-analyzer', (req: Request, res: Response) => {
   try {
-    const ip = req.query.ip as string;
-    if (!ip) {
+    const ip = req.query.ip;
+    if (typeof ip !== 'string' || !ip.trim()) {
       return res.status(400).json({ success: false, error: { code: 'INVALID_INPUT', message: 'IP query parameter required.' } });
     }
     const analysis = analyzeIP(ip);
@@ -71,13 +97,16 @@ apiRouter.get('/tools/ip-analyzer', (req: Request, res: Response) => {
 apiRouter.post('/simulation/trace', (req: Request, res: Response) => {
   try {
     const { topology, source, destination, protocol, port } = req.body;
-    if (!topology || !source || !destination) {
-      return res.status(400).json({ success: false, error: { code: 'INVALID_INPUT', message: 'Topology, source, and destination are required.' } });
-    }
-    const result = simulatePacketTrace(topology, source, destination, protocol || 'ICMP', port || 80);
+    if (!isTopologyInput(topology) || typeof source !== 'string' || !source.trim() || typeof destination !== 'string' || !destination.trim()) return invalidInput(res, 'A valid topology, source device name, and destination device name are required.');
+    const effectivePort = port ?? 80;
+    if (typeof effectivePort !== 'number' || !Number.isInteger(effectivePort) || effectivePort < 1 || effectivePort > 65535) return invalidInput(res, 'Port must be an integer between 1 and 65535.');
+    const allowedProtocols = ['ICMP', 'HTTP', 'HTTPS', 'DNS', 'SSH'] as const;
+    const effectiveProtocol = typeof protocol === 'string' ? protocol.toUpperCase() : protocol === undefined ? 'ICMP' : '';
+    if (!allowedProtocols.includes(effectiveProtocol as typeof allowedProtocols[number])) return invalidInput(res, 'Protocol must be one of the supported simulation protocols.');
+    const result = simulatePacketTrace(topology, source, destination, effectiveProtocol as typeof allowedProtocols[number], effectivePort);
     res.json({ success: true, data: result });
   } catch (err: any) {
-    res.status(500).json({ success: false, error: { code: 'SIMULATION_ERROR', message: err.message } });
+    internalError(res, 'SIMULATION_ERROR');
   }
 });
 
@@ -85,13 +114,13 @@ apiRouter.post('/simulation/trace', (req: Request, res: Response) => {
 apiRouter.post('/diagnostics/evaluate', (req: Request, res: Response) => {
   try {
     const { topology, sourceDeviceId, targetDeviceId } = req.body;
-    if (!topology) {
-      return res.status(400).json({ success: false, error: { code: 'INVALID_INPUT', message: 'Topology object required.' } });
-    }
+    if (!isTopologyInput(topology)) return invalidInput(res, 'A topology with devices and connections arrays is required.');
+    if (sourceDeviceId !== undefined && typeof sourceDeviceId !== 'string') return invalidInput(res, 'sourceDeviceId must be a string when provided.');
+    if (targetDeviceId !== undefined && typeof targetDeviceId !== 'string') return invalidInput(res, 'targetDeviceId must be a string when provided.');
     const report = runDiagnostics(topology, sourceDeviceId, targetDeviceId);
     res.json({ success: true, data: report });
   } catch (err: any) {
-    res.status(500).json({ success: false, error: { code: 'DIAGNOSTIC_ERROR', message: err.message } });
+    internalError(res, 'DIAGNOSTIC_ERROR');
   }
 });
 
@@ -99,13 +128,11 @@ apiRouter.post('/diagnostics/evaluate', (req: Request, res: Response) => {
 apiRouter.post('/topologies/evaluate-score', (req: Request, res: Response) => {
   try {
     const { topology } = req.body;
-    if (!topology) {
-      return res.status(400).json({ success: false, error: { code: 'INVALID_INPUT', message: 'Topology object required.' } });
-    }
+    if (!isTopologyInput(topology)) return invalidInput(res, 'A topology with devices and connections arrays is required.');
     const evaluation = evaluateTopologyDesign(topology);
     res.json({ success: true, data: evaluation });
   } catch (err: any) {
-    res.status(500).json({ success: false, error: { code: 'EVALUATION_ERROR', message: err.message } });
+    internalError(res, 'EVALUATION_ERROR');
   }
 });
 
@@ -113,13 +140,12 @@ apiRouter.post('/topologies/evaluate-score', (req: Request, res: Response) => {
 apiRouter.post('/terminal/execute', (req: Request, res: Response) => {
   try {
     const { command, selectedDeviceId, topology } = req.body;
-    if (!command || !topology) {
-      return res.status(400).json({ success: false, error: { code: 'INVALID_INPUT', message: 'Command and topology required.' } });
-    }
-    const output = executeSimulatedCommand(command, selectedDeviceId, topology);
+    if (typeof command !== 'string' || !command.trim() || command.length > 200 || !isTopologyInput(topology)) return invalidInput(res, 'A command of 1-200 characters and a valid topology are required.');
+    if (selectedDeviceId !== undefined && typeof selectedDeviceId !== 'string') return invalidInput(res, 'selectedDeviceId must be a string when provided.');
+    const output = executeSimulatedCommand(command, selectedDeviceId || '', topology);
     res.json({ success: true, data: output });
   } catch (err: any) {
-    res.status(500).json({ success: false, error: { code: 'TERMINAL_ERROR', message: err.message } });
+    internalError(res, 'TERMINAL_ERROR');
   }
 });
 

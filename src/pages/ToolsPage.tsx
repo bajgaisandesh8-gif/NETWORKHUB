@@ -20,7 +20,7 @@ import {
   ShieldCheck,
   AlertTriangle
 } from 'lucide-react';
-import { calculateSubnet, calculateVLSM, analyzeIP } from '../utils/subnetCalculator';
+import { calculateSubnet, calculateVLSM, analyzeIP, ipToNumber, numberToIp } from '../utils/subnetCalculator';
 
 interface ToolsPageProps {
   initialTab?: string;
@@ -94,15 +94,11 @@ ip route 0.0.0.0 0.0.0.0 10.0.0.1
 `
   );
 
-  // --- Simulated Scanner State ---
+  // --- Synthetic Scanner State (no real network traffic) ---
   const [scanSubnetInput, setScanSubnetInput] = useState<string>('192.168.1.0/24');
   const [isScanning, setIsScanning] = useState<boolean>(false);
-  const [scannedHosts, setScannedHosts] = useState<Array<{ ip: string; mac: string; latency: string; hostname: string; openPorts: number[]; os: string }>>([
-    { ip: '192.168.1.1', mac: '00:1B:44:11:3A:B7', latency: '0.4ms', hostname: 'gateway.local', openPorts: [22, 53, 80, 443], os: 'Cisco IOS-XE 17.3' },
-    { ip: '192.168.1.10', mac: '52:54:00:12:34:56', latency: '1.2ms', hostname: 'ubuntu-srv-01', openPorts: [22, 80, 3306], os: 'Ubuntu Linux 22.04 LTS' },
-    { ip: '192.168.1.15', mac: 'B8:27:EB:44:98:AA', latency: '2.1ms', hostname: 'cctv-cam-lobby', openPorts: [80, 554], os: 'Hikvision Embedded RTSP' },
-    { ip: '192.168.1.20', mac: 'F0:18:98:23:44:01', latency: '0.8ms', hostname: 'ap-floor1-east', openPorts: [22, 8080], os: 'UniFi AP Wi-Fi 6' },
-  ]);
+  const [scannedHosts, setScannedHosts] = useState<Array<{ ip: string; mac: string; latency: string; hostname: string; openPorts: number[]; os: string }>>([]);
+  const [scanMessage, setScanMessage] = useState<string>('Run the simulation to generate synthetic lab inventory. No real network traffic is sent.');
 
   // --- PoE Budget State ---
   const [poeSwitchBudget, setPoeSwitchBudget] = useState<number>(370); // Watts (e.g. Catalyst 2960-X 24 port PoE+)
@@ -185,11 +181,12 @@ ip route 0.0.0.0 0.0.0.0 10.0.0.1
       `! NET-LAB Generated Configuration for ${cfgHostname}`,
       `! Device Type: ${cfgDeviceType.toUpperCase()} | Domain: ${cfgDomain}`,
       `! =======================================================`,
-      `service password-encryption`,
+      `! Apply only to a device you own or are authorized to administer.`,
+      `! Configure a unique local secret before enabling login local.`,
       `hostname ${cfgHostname}`,
       `ip domain-name ${cfgDomain}`,
       `crypto key generate rsa modulus 2048`,
-      `username ${cfgSshUser} privilege 15 secret Cisco123!`,
+      `! TODO (configure locally): username ${cfgSshUser} privilege 15 secret <UNIQUE_SECRET>`,
       `!`,
       `line vty 0 4`,
       ` transport input ssh`,
@@ -304,12 +301,46 @@ ip route 0.0.0.0 0.0.0.0 10.0.0.1
 
   const validationResults = validateCiscoConfig();
 
-  // Run Simulated Scan
+  // Deterministic synthetic fixtures only; this never sends packets or probes real hosts.
   const handleRunScan = () => {
     setIsScanning(true);
+    setScanMessage('Generating synthetic lab fixtures…');
+
     setTimeout(() => {
-      setIsScanning(false);
-    }, 1200);
+      try {
+        const [address, prefixText] = scanSubnetInput.trim().split('/');
+        if (!address || prefixText === undefined || !/^\d{1,2}$/.test(prefixText)) {
+          throw new Error('Enter a valid IPv4 CIDR, for example 192.168.1.0/24.');
+        }
+
+        const subnet = calculateSubnet(address, Number(prefixText));
+        const firstHost = ipToNumber(subnet.firstUsableIp);
+        const lastHost = ipToNumber(subnet.lastUsableIp);
+        const fixtures = [
+          { offset: 0, mac: '02:00:00:00:00:01', latency: '0.4ms', hostname: 'lab-gateway', openPorts: [22, 53, 80, 443], os: 'Simulated Router' },
+          { offset: 9, mac: '02:00:00:00:00:0A', latency: '1.2ms', hostname: 'lab-server-01', openPorts: [22, 80, 3306], os: 'Simulated Linux Server' },
+          { offset: 14, mac: '02:00:00:00:00:0F', latency: '2.1ms', hostname: 'lab-iot-device', openPorts: [80, 554], os: 'Simulated IoT Device' },
+          { offset: 19, mac: '02:00:00:00:00:14', latency: '0.8ms', hostname: 'lab-access-point', openPorts: [22, 8080], os: 'Simulated Wireless AP' }
+        ];
+
+        const results = fixtures
+          .filter(fixture => firstHost + fixture.offset <= lastHost)
+          .map(({ offset: _offset, ...fixture }) => ({
+            ...fixture,
+            ip: numberToIp(firstHost + _offset)
+          }));
+
+        setScannedHosts(results);
+        setScanMessage(results.length
+          ? `Generated ${results.length} synthetic host records for ${subnet.networkAddress}/${subnet.cidr}. No real packets were sent.`
+          : 'This subnet is too small for the sample fixture set. Try a larger lab subnet.');
+      } catch (error) {
+        setScannedHosts([]);
+        setScanMessage(error instanceof Error ? error.message : 'Unable to generate the lab fixture set.');
+      } finally {
+        setIsScanning(false);
+      }
+    }, 450);
   };
 
   // PoE Calculation
@@ -414,13 +445,13 @@ ip route 0.0.0.0 0.0.0.0 10.0.0.1
             <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
               <div className="text-[10px] text-slate-500 uppercase">Address Class & Scope</div>
               <div className="flex items-center space-x-2">
-                <span className="px-2 py-0.5 rounded bg-cyan-950 text-cyan-400 font-bold border border-cyan-800/60">Class {ipAnalysis.class}</span>
-                <span className={`px-2 py-0.5 rounded font-bold border ${ipAnalysis.isPrivate ? 'bg-purple-950 text-purple-400 border-purple-800/60' : 'bg-emerald-950 text-emerald-400 border-emerald-800/60'}`}>
+                <span className="px-2 py-0.5 rounded bg-cyan-950 text-cyan-400 font-bold border border-cyan-800/60">Class {ipAnalysis.type}</span>
+                <span className={`px-2 py-0.5 rounded font-bold border ${ipAnalysis.isRfc1918 ? 'bg-purple-950 text-purple-400 border-purple-800/60' : 'bg-emerald-950 text-emerald-400 border-emerald-800/60'}`}>
                   {ipAnalysis.scope}
                 </span>
               </div>
               <p className="text-slate-400 text-[11px] font-sans pt-1">
-                {ipAnalysis.isPrivate ? 'RFC 1918 Private range. Non-routable on public internet without NAT.' : 'Public globally routable IPv4 address.'}
+                {ipAnalysis.isRfc1918 ? 'RFC 1918 Private range. Non-routable on public internet without NAT.' : 'Public globally routable IPv4 address.'}
               </p>
             </div>
           </div>
@@ -492,7 +523,7 @@ ip route 0.0.0.0 0.0.0.0 10.0.0.1
             <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
               <div className="text-[10px] text-slate-500 uppercase">32-Bit Binary Mask Representation</div>
               <div className="text-xs font-mono text-cyan-300 tracking-wider break-all">
-                {subnetResult.binaryMask}
+                {subnetResult.maskBinary}
               </div>
             </div>
           </div>
@@ -538,6 +569,8 @@ ip route 0.0.0.0 0.0.0.0 10.0.0.1
               />
             </div>
           </div>
+
+          <div role="status" aria-live="polite" className="rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-slate-400">{scanMessage}</div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
@@ -709,10 +742,10 @@ ip route 0.0.0.0 0.0.0.0 10.0.0.1
             <div>
               <h3 className="font-bold text-white text-sm flex items-center space-x-2">
                 <Radar size={16} className="text-cyan-400" />
-                <span>Simulated Network & Port Scanner (Lab Only)</span>
+                <span>Simulated Network Inventory (Synthetic Lab Data)</span>
               </h3>
               <p className="text-slate-400 text-xs mt-1">
-                Safely probes the educational simulated subnet to identify active hosts, MAC addresses, operating systems, and open TCP/UDP services.
+                Generates deterministic sample hosts from the entered CIDR. This teaching simulation sends no packets and never probes real networks.
               </p>
             </div>
 
@@ -729,10 +762,12 @@ ip route 0.0.0.0 0.0.0.0 10.0.0.1
                 className="px-4 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-slate-950 font-bold transition flex items-center space-x-1"
               >
                 <Radar size={14} className={isScanning ? 'animate-spin' : ''} />
-                <span>{isScanning ? 'Scanning...' : 'Scan Subnet'}</span>
+                <span>{isScanning ? 'Simulating...' : 'Run Simulation'}</span>
               </button>
             </div>
           </div>
+
+          <div role="status" aria-live="polite" className="rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-slate-400">{scanMessage}</div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
@@ -747,7 +782,9 @@ ip route 0.0.0.0 0.0.0.0 10.0.0.1
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
-                {scannedHosts.map((h, i) => (
+                {scannedHosts.length === 0 ? (
+                  <tr><td colSpan={6} className="py-6 text-center text-slate-500">No synthetic host records yet. Run the simulation above.</td></tr>
+                ) : scannedHosts.map((h, i) => (
                   <tr key={i} className="hover:bg-slate-950/50 transition">
                     <td className="py-3 font-bold text-cyan-400">{h.ip}</td>
                     <td className="text-white font-semibold">{h.hostname}</td>

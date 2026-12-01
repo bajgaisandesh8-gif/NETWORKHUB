@@ -42,7 +42,7 @@ import { Network3DView } from '../components/Network3DView';
 import { evaluateTopologyDesign } from '../utils/designScorer';
 import { databaseService } from '../services/databaseService';
 import { simulatePacketTrace } from '../utils/networkSimulator';
-import { runDiagnostics, performNetworkAudit, AuditResult } from '../utils/diagnosticEngine';
+import { runDiagnostics, performNetworkAudit } from '../utils/diagnosticEngine';
 import { isSameSubnet } from '../utils/subnetCalculator';
 
 interface TopologyLabPageProps {
@@ -448,7 +448,12 @@ export const TopologyLabPage: React.FC<TopologyLabPageProps> = ({ initialTopolog
 
   const ipValidation = selectedDevice ? getIpValidation(selectedDevice) : null;
   const designScore = evaluateTopologyDesign(topology);
-  const auditReport: AuditResult = performNetworkAudit(topology);
+  const auditReport = performNetworkAudit(topology);
+  const auditFindings = [
+    ...auditReport.criticalFindings.map((message, index) => ({ id: 'critical-' + index, title: message, severity: 'critical' as const, description: message, recommendation: 'Review the affected topology settings and run the audit again.' })),
+    ...auditReport.warnings.map((message, index) => ({ id: 'warning-' + index, title: message, severity: 'warning' as const, description: message, recommendation: 'Review whether this design limitation applies to the lab scenario.' })),
+    ...auditReport.passedChecks.map((message, index) => ({ id: 'passed-' + index, title: message, severity: 'info' as const, description: message, recommendation: 'No action required.' }))
+  ];
 
   // Active Hop node highlight during trace
   const currentHopDeviceId = activeTraceResult && activeHopIndex >= 0 && activeHopIndex < activeTraceResult.hops.length
@@ -1219,21 +1224,21 @@ export const TopologyLabPage: React.FC<TopologyLabPageProps> = ({ initialTopolog
 
             <div className="grid grid-cols-3 gap-2 text-center">
               <div className="p-3 rounded-xl bg-red-950/40 border border-red-800/60">
-                <div className="text-xl font-bold text-red-400">{auditReport.criticalCount}</div>
+                <div className="text-xl font-bold text-red-400">{auditReport.criticalFindings.length}</div>
                 <div className="text-[10px] text-slate-400 uppercase">Critical</div>
               </div>
               <div className="p-3 rounded-xl bg-amber-950/40 border border-amber-800/60">
-                <div className="text-xl font-bold text-amber-400">{auditReport.warningCount}</div>
+                <div className="text-xl font-bold text-amber-400">{auditReport.warnings.length}</div>
                 <div className="text-[10px] text-slate-400 uppercase">Warnings</div>
               </div>
               <div className="p-3 rounded-xl bg-cyan-950/40 border border-cyan-800/60">
-                <div className="text-xl font-bold text-cyan-400">{auditReport.infoCount}</div>
+                <div className="text-xl font-bold text-cyan-400">{auditReport.passedChecks.length}</div>
                 <div className="text-[10px] text-slate-400 uppercase">Informational</div>
               </div>
             </div>
 
             <div className="max-h-72 overflow-y-auto space-y-2 pr-1">
-              {auditReport.findings.map(f => (
+              {auditFindings.map(f => (
                 <div key={f.id} className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-slate-200">{f.title}</span>

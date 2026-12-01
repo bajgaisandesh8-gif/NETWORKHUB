@@ -2,9 +2,18 @@ name: NetworkHub Quality Check
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - phase-1/audit-and-foundation
   pull_request:
     branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   quality:
@@ -19,10 +28,13 @@ jobs:
           node-version: 22
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci --no-audit --no-fund
 
       - name: TypeScript check
         run: npm run lint
+
+      - name: Unit tests
+        run: npm test
 
       - name: Production build
         run: npm run build

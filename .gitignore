@@ -6,3 +6,7 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Generated frontend assets and server bundle
+/public/
+/server-dist/

@@ -1,63 +1,88 @@
-# 🚀 NET-LAB Deployment Guide
+# NET-LAB Deployment Guide
 
-This guide explains how to deploy NET-LAB to production.
+NET-LAB is a Vite frontend served by an Express process. The production server serves the frontend from `public/` and exposes the REST API under `/api`. Deploy it as a Node.js service (for example, a container or compatible Node host). A static-only hosting configuration is insufficient for the Express API.
 
----
+## Environment variables
 
-## 1. Environment Variables Configuration
-
-Create your production `.env` or set the following variables in your hosting provider:
+Set these in the hosting provider's secret/environment settings:
 
 ```env
-# Application Host URL
-APP_URL="https://your-domain.com"
+NODE_ENV=production
 PORT=3000
-NODE_ENV="production"
-
-# Supabase Integration (Optional - Works Offline/Local without credentials)
-VITE_SUPABASE_URL="https://your-project.supabase.co"
-VITE_SUPABASE_ANON_KEY="your-anon-public-key"
-SUPABASE_SERVICE_ROLE_KEY="your-secret-service-role-key"
-
-# Creator Configuration
-VITE_CREATOR_NAME="Sandesh Bajgai"
-VITE_CREATOR_GITHUB="https://github.com/sandeshbajgai"
+APP_URL=https://your-production-domain.example
+CORS_ORIGINS=https://your-production-domain.example
+VITE_SUPABASE_URL=https://your-project.supabase.co
+VITE_SUPABASE_ANON_KEY=your-public-anon-key
 ```
 
----
+Add preview origins to `CORS_ORIGINS` only when they are intended to access the API. Use a comma-separated exact-origin allowlist.
 
-## 2. Supabase Database Setup
+Optional server-only integrations:
 
-1. Open your [Supabase Dashboard](https://supabase.com/dashboard).
-2. Go to **SQL Editor** -> **New Query**.
-3. Copy and run `/supabase/migrations/001_initial_schema.sql`.
-4. Copy and run `/supabase/seed/seed_data.sql` to populate initial labs and quiz items.
-5. In **Project Settings** -> **API**, copy your `URL` and `anon key` to your `.env`.
+- `GEMINI_API_KEY`: server-side AI integration only.
+- `SUPABASE_SERVICE_ROLE_KEY`: server-only and must never be exposed to browser code or committed.
 
----
+## Database setup
 
-## 3. Production Build & Start
+1. Review `supabase/migrations/001_initial_schema.sql` and the current RLS policies.
+2. Apply migrations to a non-production Supabase project first.
+3. Test signup/profile creation and cross-user access with separate test accounts.
+4. Do not run schema changes against production until the migration and rollback plan has been reviewed.
 
-Build the client assets and compile the Express server bundle:
+The current migration and client persistence contracts are under remediation. See [the Phase 3 Supabase remediation plan](./docs/PHASE-3-SUPABASE-REMEDIATION-PLAN.md). Do not assume all cloud workspace modules are production-ready until those checks pass.
+
+## Build and run
 
 ```bash
+npm ci
+npm run lint
+npm test
 npm run build
 npm start
 ```
 
-The application will listen on port `3000` with pre-compiled single-bundle server execution.
+The frontend bundle is written to `public/` (Vercel's static asset directory). The Express server bundle is written separately to `server-dist/` so it is not exposed by the static file server.
 
----
-
-## 4. Docker Deployment
+## Docker
 
 ```dockerfile
-FROM node:20-alpine
+FROM node:22-alpine AS build
 WORKDIR /app
-COPY package*.json ./
-RUN npm ci
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npm run build
+
+FROM node:22-alpine AS runtime
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/package.json ./package.json
+COPY --from=build /app/public ./public
+COPY --from=build /app/server-dist ./server-dist
 EXPOSE 3000
 CMD ["npm", "start"]
 ```
+
+Provide the production environment variables through the container platform. Do not bake secrets into the image.
+
+## Release checklist
+
+- TypeScript check, unit tests, and production build pass.
+- API health endpoint responds at `/api/health`.
+- Frontend routes load directly after refresh.
+- CORS allowlist contains only intended origins.
+- Supabase RLS and profile provisioning have been verified if cloud auth is enabled.
+- Preview deployment and API smoke tests pass before production promotion.
+
+## Vercel
+
+The repository includes a root-level `server.ts` Express entry point. Vercel supports Express applications and serves static assets from `public/**`; Express `express.static()` is not the static-asset delivery path on Vercel. The Vite build is configured to emit the frontend into `public/`, while keeping its source manifest in `static/`.
+
+- Build command: `npm run build`
+- Framework: Express (auto-detected or pinned in `vercel.json`)
+- Static assets: generated into `public/`
+- Function include files: `public/**` for the SPA fallback
+- Preview target: use the feature branch and verify the resulting preview URL before release
+
+**Current deployment blocker (2026-12-01):** The connected Vercel account exposes the `SANDESH` Hobby team but no linked project for this repository. An isolated `networkhub-phase1-preview` deployment was attempted from `phase-1/audit-and-foundation` with target `preview`; Vercel returned HTTP 403 because this account cannot create a project. The repository's latest commit status also reports a failed Vercel check whose target indicates a Hobby build-rate-limit restriction. No project, deployment, domain, or production setting was created or changed. The GitHub Actions workflow was not observed running for the latest documentation commit, so the latest tree still needs a fresh green CI run. Resume deployment when the account has project-creation/build capacity or the repository is linked to an existing project.

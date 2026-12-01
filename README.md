@@ -1,73 +1,65 @@
-# 🚀 NET-LAB — Full-Stack Interactive Networking Laboratory Platform
+# 🚀 NET-LAB — Interactive Networking Laboratory Platform
 
 > **Build. Simulate. Understand Networks.**  
 > Built by **Sandesh Bajgai** (Networking • Cybersecurity • AI • Software Development)
 
----
+## Overview
 
-## 🌟 Overview
+NET-LAB is a local-first networking education and simulation workspace for students and network engineers. Its core workflows are topology design, packet-flow simulation, diagnostics, IPv4/VLSM planning, protocol learning, practical labs, quizzes, and a simulated command terminal.
 
-**NET-LAB** is an interactive networking laboratory, simulation environment, educational platform, and troubleshooting assistant. Built from the ground up for students, network engineers, and cybersecurity learners.
+## Core modules
 
----
+- **Topology Builder:** Design virtual networks with hosts, routers, switches, firewalls, VLANs, addressing, and links.
+- **Packet Journey:** Explore simulated packet forwarding and OSI encapsulation.
+- **Diagnostics:** Inject faults into a virtual topology and inspect evidence-based troubleshooting suggestions.
+- **Engineering Tools:** IPv4 subnetting, VLSM, IP analysis, configuration templates, bandwidth planning, PoE planning, and port references.
+- **Learning:** Protocol library, OSI model, guided practical labs, quizzes, and challenges.
+- **Workspace:** Save local projects, topology versions, notes, IPAM data, VLAN plans, and exports.
+- **Cybersecurity Education:** Conceptual, defensive simulations using synthetic lab data. The application does not perform real-world network scans or attacks.
 
-## ✨ Core Features
+## Technology
 
-- 🖥️ **Visual Network Builder:** Drag-and-drop network topology canvas (PC, Laptop, Server, Router, Switch, AP, Firewall, Internet). Configure IP addresses, subnet masks, VLANs, MACs, default gateways, and dynamic routing.
-- 📦 **Packet Journey Mode:** Step-by-step multi-layer packet flow simulation across OSI Layers (Layer 7 down to Layer 1) with ARP resolution, CAM table switching, and router TTL decrement.
-- 🔍 **"Why Did This Packet Fail?" Diagnostic Engine:** Intentional fault diagnosis inspecting link states, duplicate IPs, gateway mismatches, VLAN isolation, firewall drops, and routing loops with clear technical evidence and remediation steps.
-- 🧮 **Networking Calculator & Tools Hub:** IPv4 Subnet Calculator, CIDR Analyzer, VLSM Generator, Binary/Hex Flipper, IP Range Inspector, Bandwidth & Transfer Time Calculator, WiFi Capacity Estimator, and Port Quick Reference.
-- 🌐 **OSI & TCP/IP Interactive 3D Model:** Interactive 7-layer explorer showing protocols, PDUs, header encapsulations, and hardware devices.
-- 📚 **Protocol Explorer:** Searchable protocol knowledge base with packet structures, security considerations, and Wireshark troubleshooting examples.
-- 🧪 **15 Structured Practical Labs:** Real-world labs ranging from Basic LANs and Subnetting to Inter-VLAN routing, OSPF, and Firewall ACLs.
-- 🎯 **Scenario-Based Network Challenges:** Multi-floor hotel, college campus backbone, hospital medical IoT, and enterprise DMZ.
-- 💻 **Simulated Command Terminal:** Interactive CLI executing safe educational `ping`, `traceroute`, `ipconfig`, `arp -a`, `nslookup`, and `route print`.
-- 🧠 **Adaptive Quiz Engine & Skill Map:** Question banks with difficulty tiers and rule-based adaptive recommendations for weak topics.
-- 📊 **Student Portfolio & Workspace:** Save topologies, manage project statuses, write technical notes, calculate NET-LAB Design Evaluation scores (0-100), and export as JSON/PNG.
-- ☁️ **Supabase-Ready Architecture:** Full PostgreSQL migration schema, RLS policies, and seamless local-first offline fallback.
+- React 19, TypeScript, Vite, Tailwind CSS, Lucide React, Motion, Three.js
+- Node.js and Express API
+- Supabase Auth/Postgres integration (optional; requires correctly configured RLS)
+- Browser localStorage for local/demo workspace data
 
----
+## Quick start
 
-## 🛠️ Technology Stack
+### Requirements
+- Node.js 22 or newer
+- npm (included with Node.js)
 
-- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS, Lucide React, Motion, Three.js (3D visualization mode)
-- **Backend:** Node.js, Express.js REST API, Modular Controller/Service architecture
-- **Database / Auth:** PostgreSQL 15+ via Supabase (with full local-storage offline fallback)
-- **Deployment:** Cloud Run / Docker / Node.js Production build
+### Install and run
 
----
-
-## 🚀 Quick Start
-
-### 1. Clone & Install
 ```bash
-git clone https://github.com/sandeshbajgai/net-lab.git
-cd net-lab
-npm install
-```
-
-### 2. Configure Environment
-```bash
+git clone https://github.com/bajgaisandesh8-gif/NETWORKHUB.git
+cd NETWORKHUB
+npm ci
 cp .env.example .env
-```
-*(Supabase credentials are optional. If omitted, NET-LAB automatically operates in high-performance local-first offline mode).*
-
-### 3. Run Development Server
-```bash
 npm run dev
 ```
-Open [http://localhost:3000](http://localhost:3000) in your browser.
 
----
+Open http://localhost:3000.
 
-## 🧪 Testing
+### Environment
 
-Run static TypeScript and calculation validations:
+Supabase is optional for local exploration. Without Supabase, authentication is a **demo identity only** and must not be used to protect sensitive data. Workspace data is stored in the current browser and is not automatically shared across devices.
+
+For cloud accounts, configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` and verify the database schema and Row Level Security policies before enabling user data. Never put a Supabase service-role key or other server secret in a `VITE_*` variable.
+
+## Quality checks
+
 ```bash
 npm run lint
+npm test
+npm run build
 ```
 
----
+## Deployment
 
-## 📜 License
+See [DEPLOYMENT.md](./DEPLOYMENT.md). The Express API requires a Node.js server process; a static Vite deployment alone does not provide the API routes.
+
+## License
+
 MIT License. Built by Sandesh Bajgai.
