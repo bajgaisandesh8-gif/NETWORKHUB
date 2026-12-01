@@ -17,6 +17,7 @@
 - Adds `002_auth_profile_provisioning.sql`.
 - Adds a `SECURITY DEFINER` trigger function with an empty search path. New email-auth users receive a `profiles` row with the least-privileged `student` role.
 - The trigger reads only the display name from user metadata; it does not accept a client-supplied role.
+- An Auth-user update trigger keeps the profile email and display name aligned after changes made through Supabase Auth, without copying or changing the profile role.
 - Backfills existing email-auth users who do not yet have a profile. Existing profile rows and roles are left unchanged.
 - Removes broad profile write grants for `anon` and `authenticated`, then grants authenticated users only `UPDATE(full_name)`. This prevents self-service role changes through the normal client API.
 - Keeps profile reads scoped to the authenticated user's own row through the existing SELECT policy.
@@ -43,6 +44,7 @@ Then verify:
 - Existing profile rows and role assignments are not overwritten by the backfill.
 - A user whose profile role is outside the supported role contract is denied application hydration.
 - Signup with email confirmation enabled shows the confirmation message; after confirmation, login hydrates the trigger-created profile.
+- Changing the Auth email or display name updates the matching profile fields while preserving its role.
 
 Example staging-only checks (run while authenticated as the test user):
 
