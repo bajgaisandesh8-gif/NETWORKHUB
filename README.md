@@ -35,9 +35,9 @@ NET-LAB is a local-first networking education and simulation workspace for stude
 ```bash
 git clone https://github.com/bajgaisandesh8-gif/NETWORKHUB.git
 cd NETWORKHUB
-bun install --frozen-lockfile
+npm install
 cp .env.example .env
-bun run dev
+npm run dev
 ```
 
 Open http://localhost:3000.
@@ -51,9 +51,9 @@ For cloud accounts, configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` a
 ## Quality checks
 
 ```bash
-bun run lint
-bun run test
-bun run build
+npm run lint
+npm test
+npm run build
 ```
 
 ## Deployment
