@@ -1,63 +1,76 @@
-# 🚀 NET-LAB Deployment Guide
+# NET-LAB Deployment Guide
 
-This guide explains how to deploy NET-LAB to production.
+NET-LAB is a Vite frontend served by an Express process. The production server serves the frontend from `dist/` and exposes the REST API under `/api`. Deploy it as a Node.js service (for example, a container or compatible Node host). A static-only hosting configuration is insufficient for the Express API.
 
----
+## Environment variables
 
-## 1. Environment Variables Configuration
-
-Create your production `.env` or set the following variables in your hosting provider:
+Set these in the hosting provider's secret/environment settings:
 
 ```env
-# Application Host URL
-APP_URL="https://your-domain.com"
+NODE_ENV=production
 PORT=3000
-NODE_ENV="production"
-
-# Supabase Integration (Optional - Works Offline/Local without credentials)
-VITE_SUPABASE_URL="https://your-project.supabase.co"
-VITE_SUPABASE_ANON_KEY="your-anon-public-key"
-SUPABASE_SERVICE_ROLE_KEY="your-secret-service-role-key"
-
-# Creator Configuration
-VITE_CREATOR_NAME="Sandesh Bajgai"
-VITE_CREATOR_GITHUB="https://github.com/sandeshbajgai"
+APP_URL=https://your-production-domain.example
+CORS_ORIGINS=https://your-production-domain.example
+VITE_SUPABASE_URL=https://your-project.supabase.co
+VITE_SUPABASE_ANON_KEY=your-public-anon-key
 ```
 
----
+Add preview origins to `CORS_ORIGINS` only when they are intended to access the API. Use a comma-separated exact-origin allowlist.
 
-## 2. Supabase Database Setup
+Optional server-only integrations:
 
-1. Open your [Supabase Dashboard](https://supabase.com/dashboard).
-2. Go to **SQL Editor** -> **New Query**.
-3. Copy and run `/supabase/migrations/001_initial_schema.sql`.
-4. Copy and run `/supabase/seed/seed_data.sql` to populate initial labs and quiz items.
-5. In **Project Settings** -> **API**, copy your `URL` and `anon key` to your `.env`.
+- `GEMINI_API_KEY`: server-side AI integration only.
+- `SUPABASE_SERVICE_ROLE_KEY`: server-only and must never be exposed to browser code or committed.
 
----
+## Database setup
 
-## 3. Production Build & Start
+1. Review `supabase/migrations/001_initial_schema.sql` and the current RLS policies.
+2. Apply migrations to a non-production Supabase project first.
+3. Test signup/profile creation and cross-user access with separate test accounts.
+4. Do not run schema changes against production until the migration and rollback plan has been reviewed.
 
-Build the client assets and compile the Express server bundle:
+The current migration and client persistence contracts are under remediation. Do not assume all cloud workspace modules are production-ready until those checks pass.
+
+## Build and run
 
 ```bash
-npm run build
-npm start
+bun install --frozen-lockfile
+bun run lint
+bun run test
+bun run build
+bun run start
 ```
 
-The application will listen on port `3000` with pre-compiled single-bundle server execution.
+The frontend bundle is written to `dist/`. The Express server bundle is written separately to `server-dist/` so it is not exposed by the static file server.
 
----
-
-## 4. Docker Deployment
+## Docker
 
 ```dockerfile
-FROM node:20-alpine
+FROM oven/bun:1 AS build
 WORKDIR /app
-COPY package*.json ./
-RUN npm ci
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
 COPY . .
-RUN npm run build
+RUN bun run build
+
+FROM node:22-alpine AS runtime
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/package.json ./package.json
+COPY --from=build /app/dist ./dist
+COPY --from=build /app/server-dist ./server-dist
 EXPOSE 3000
 CMD ["npm", "start"]
 ```
+
+Provide the production environment variables through the container platform. Do not bake secrets into the image.
+
+## Release checklist
+
+- TypeScript check, unit tests, and production build pass.
+- API health endpoint responds at `/api/health`.
+- Frontend routes load directly after refresh.
+- CORS allowlist contains only intended origins.
+- Supabase RLS and profile provisioning have been verified if cloud auth is enabled.
+- Preview deployment and API smoke tests pass before production promotion.
