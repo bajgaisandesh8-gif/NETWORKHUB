@@ -27,8 +27,8 @@ NET-LAB is a local-first networking education and simulation workspace for stude
 ## Quick start
 
 ### Requirements
-- Bun (the repository's committed lockfile is `bun.lock`)
 - Node.js 22 or newer
+- npm (included with Node.js)
 
 ### Install and run
 
