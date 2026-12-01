@@ -59,7 +59,7 @@ VITE_SUPABASE_ANON_KEY="your-anon-public-key"`;
             )}
             <div className="space-y-1">
               <div className="font-semibold text-white">
-                {isSupabaseConfigured ? 'Connected to Supabase PostgreSQL' : 'Active: High-Performance Local-First Mode'}
+                {isSupabaseConfigured ? 'Supabase Auth configured' : 'Active: Local Demo Mode'}
               </div>
               <p className="text-slate-300 leading-relaxed">
                 {isSupabaseConfigured
@@ -75,7 +75,7 @@ VITE_SUPABASE_ANON_KEY="your-anon-public-key"`;
             <div className="flex justify-between items-center text-slate-400">
               <span>Supabase Status:</span>
               <span className={`font-semibold ${isSupabaseConfigured ? 'text-emerald-400' : 'text-amber-400'}`}>
-                {isSupabaseConfigured ? 'ONLINE (Connected)' : 'UNCONFIGURED (Offline Mode)'}
+                {isSupabaseConfigured ? 'AUTH CONFIGURED' : 'UNCONFIGURED (Offline Mode)'}
               </span>
             </div>
             <div className="flex justify-between items-center text-slate-400">
