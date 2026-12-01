@@ -100,10 +100,10 @@ apiRouter.post('/simulation/trace', (req: Request, res: Response) => {
     if (!isTopologyInput(topology) || typeof source !== 'string' || !source.trim() || typeof destination !== 'string' || !destination.trim()) return invalidInput(res, 'A valid topology, source device name, and destination device name are required.');
     const effectivePort = port ?? 80;
     if (typeof effectivePort !== 'number' || !Number.isInteger(effectivePort) || effectivePort < 1 || effectivePort > 65535) return invalidInput(res, 'Port must be an integer between 1 and 65535.');
-    const allowedProtocols = ['ICMP', 'HTTP', 'HTTPS', 'DNS', 'SSH', 'DHCP', 'ARP', 'FTP', 'TELNET'];
-    const effectiveProtocol = protocol === undefined ? 'ICMP' : protocol;
-    if (typeof effectiveProtocol !== 'string' || !allowedProtocols.includes(effectiveProtocol.toUpperCase())) return invalidInput(res, 'Protocol must be one of the supported simulation protocols.');
-    const result = simulatePacketTrace(topology, source, destination, effectiveProtocol.toUpperCase(), effectivePort);
+    const allowedProtocols = ['ICMP', 'HTTP', 'HTTPS', 'DNS', 'SSH'] as const;
+    const effectiveProtocol = typeof protocol === 'string' ? protocol.toUpperCase() : protocol === undefined ? 'ICMP' : '';
+    if (!allowedProtocols.includes(effectiveProtocol as typeof allowedProtocols[number])) return invalidInput(res, 'Protocol must be one of the supported simulation protocols.');
+    const result = simulatePacketTrace(topology, source, destination, effectiveProtocol as typeof allowedProtocols[number], effectivePort);
     res.json({ success: true, data: result });
   } catch (err: any) {
     internalError(res, 'SIMULATION_ERROR');
