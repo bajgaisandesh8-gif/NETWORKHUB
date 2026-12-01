@@ -34,10 +34,10 @@ The current migration and client persistence contracts are under remediation. Do
 ## Build and run
 
 ```bash
-bun install --frozen-lockfile
-bun run lint
-bun run test
-bun run build
+npm install
+npm run lint
+npm test
+npm run build
 bun run start
 ```
 
@@ -46,10 +46,10 @@ The frontend bundle is written to `dist/`. The Express server bundle is written 
 ## Docker
 
 ```dockerfile
-FROM oven/bun:1 AS build
+FROM node:22-alpine AS build
 WORKDIR /app
 COPY package.json bun.lock ./
-RUN bun install --frozen-lockfile
+RUN npm install --no-audit --no-fund
 COPY . .
 RUN bun run build
 
