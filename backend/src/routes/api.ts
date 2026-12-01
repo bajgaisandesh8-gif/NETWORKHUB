@@ -1,4 +1,5 @@
 import { Router, Request, Response } from 'express';
+import type { NetworkTopology } from '../../../src/types';
 import { calculateSubnet, calculateVLSM, analyzeIP } from '../../../src/utils/subnetCalculator';
 import { simulatePacketTrace } from '../../../src/utils/networkSimulator';
 import { runDiagnostics } from '../../../src/utils/diagnosticEngine';
@@ -13,10 +14,15 @@ import { ACHIEVEMENTS_DATA } from '../../../src/data/achievementsData';
 
 const apiRouter = Router();
 
-function isTopologyInput(value: unknown): value is { devices: unknown[]; connections: unknown[] } {
+function isTopologyInput(value: unknown): value is NetworkTopology {
   if (!value || typeof value !== 'object') return false;
   const candidate = value as Record<string, unknown>;
-  return Array.isArray(candidate.devices) && Array.isArray(candidate.connections);
+  return typeof candidate.id === 'string'
+    && typeof candidate.name === 'string'
+    && typeof candidate.createdAt === 'string'
+    && typeof candidate.updatedAt === 'string'
+    && Array.isArray(candidate.devices)
+    && Array.isArray(candidate.connections);
 }
 
 function internalError(res: Response, code: string) {
