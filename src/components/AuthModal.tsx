@@ -15,6 +15,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   if (!isOpen) return null;
@@ -24,11 +25,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
     setPassword('');
     setName('');
     setError(null);
+    setNotice(null);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setNotice(null);
     setLoading(true);
 
     try {
@@ -38,7 +41,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
       onSuccess(user);
       onClose();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Authentication failed.');
+      const message = err instanceof Error ? err.message : 'Authentication failed.';
+      if (message.startsWith('Account created. Please check your email')) {
+        setNotice(message);
+      } else {
+        setError(message);
+      }
     } finally {
       setLoading(false);
     }
@@ -81,18 +89,22 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
         <div className="space-y-1">
           <div className="flex items-center space-x-2">
             <div className="w-8 h-8 rounded-lg bg-cyan-950 text-cyan-400 border border-cyan-800/60 flex items-center justify-center font-mono font-bold">NL</div>
-            <h2 id="auth-title" className="text-lg font-bold text-white">{tab === 'login' ? 'Sign In to NET-LAB' : 'Create NET-LAB Account'}</h2>
+            <h2 id="auth-title" className="text-lg font-bold text-white">{isSupabaseConfigured ? (tab === 'login' ? 'Sign In to NET-LAB' : 'Create NET-LAB Account') : 'NET-LAB Demo Access'}</h2>
           </div>
-          <p className="text-xs text-slate-400">{isSupabaseConfigured ? 'Secure account access powered by Supabase Auth.' : 'Local demo mode is active. Configure Supabase for real accounts and cloud sessions.'}</p>
+          <p className="text-xs text-slate-400">{isSupabaseConfigured ? 'Secure account access powered by Supabase Auth.' : 'Local demo mode is active. Password login and account creation are disabled until Supabase Auth is configured. Use a demo profile below.'}</p>
         </div>
 
+        {isSupabaseConfigured && (
         <div className="flex rounded-xl bg-slate-950 p-1 border border-slate-800 font-mono text-xs">
-          <button type="button" onClick={() => { setTab('login'); setError(null); }} className={`flex-1 py-1.5 rounded-lg transition font-semibold ${tab === 'login' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}>Sign In</button>
-          <button type="button" onClick={() => { setTab('signup'); setError(null); }} className={`flex-1 py-1.5 rounded-lg transition font-semibold ${tab === 'signup' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}>Create Account</button>
+          <button type="button" onClick={() => { setTab('login'); setError(null); setNotice(null); }} className={`flex-1 py-1.5 rounded-lg transition font-semibold ${tab === 'login' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}>Sign In</button>
+          <button type="button" onClick={() => { setTab('signup'); setError(null); setNotice(null); }} className={`flex-1 py-1.5 rounded-lg transition font-semibold ${tab === 'signup' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}>Create Account</button>
         </div>
+        )}
 
         {error && <div role="alert" className="p-3 rounded-xl bg-red-950/40 border border-red-800/60 text-red-300 text-xs flex items-center space-x-2"><AlertCircle size={14} className="shrink-0" /><span>{error}</span></div>}
+        {notice && <div role="status" className="p-3 rounded-xl bg-cyan-950/40 border border-cyan-800/60 text-cyan-200 text-xs">{notice}</div>}
 
+        {isSupabaseConfigured && (
         <form onSubmit={handleSubmit} className="space-y-3 font-mono text-xs">
           {tab === 'signup' && <div>
             <label htmlFor="auth-name" className="text-[10px] text-slate-400 uppercase">Full Name</label>
@@ -113,6 +125,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
 
           <button type="submit" disabled={loading} className="w-full mt-2 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white font-bold text-xs shadow-lg shadow-cyan-500/20 transition disabled:opacity-40">{loading ? 'Authenticating...' : tab === 'login' ? 'Sign In' : 'Create Account'}</button>
         </form>
+        )}
 
         {!isSupabaseConfigured && <div className="pt-3 border-t border-slate-800 space-y-2">
           <div className="text-[10px] text-slate-500 uppercase font-mono text-center">Local Demo Profiles</div>

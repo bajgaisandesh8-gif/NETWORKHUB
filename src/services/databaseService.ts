@@ -9,7 +9,6 @@ import {
 } from '../types';
 import { PRESET_TOPOLOGIES } from '../data/topologiesData';
 import { generateEnterpriseNetworkDesign } from '../utils/networkDesigner';
-import { isSupabaseConfigured, supabaseRestRequest } from './supabaseClient';
 
 const TOPOLOGIES_STORAGE_KEY = 'netlab_topologies_db';
 const PROGRESS_STORAGE_KEY = 'netlab_progress_db';
@@ -53,14 +52,6 @@ class DatabaseService {
     }
 
     this.saveTopologies(list);
-
-    // If Supabase is connected, optionally sync in background
-    if (isSupabaseConfigured) {
-      supabaseRestRequest('saved_topologies', {
-        method: 'POST',
-        body: updatedTopology
-      }).catch(err => console.warn('Supabase background sync notice:', err));
-    }
 
     return { success: true, topology: updatedTopology };
   }
