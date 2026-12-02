@@ -1,28 +1,8 @@
 import React from 'react';
-import { 
-  Network, 
-  Activity, 
-  ShieldAlert, 
-  Calculator, 
-  Layers, 
-  Cpu, 
-  Terminal, 
-  FolderKanban, 
-  Award, 
-  ArrowRight, 
-  Zap, 
-  CheckCircle2, 
-  Sparkles, 
-  Play, 
-  Lock,
-  Code2,
-  BookOpen,
-  FileText,
-  Sliders,
-  Bug,
-  Save,
-  Radio,
-  FileCode
+import {
+  Activity, ArrowRight, Award, BookOpen, Calculator, ChevronRight, Cpu,
+  FolderKanban, Layers, LockKeyhole, Network, Play, Radio, Route,
+  Server, ShieldCheck, Sparkles, Terminal, Workflow, Zap
 } from 'lucide-react';
 import { PRESET_TOPOLOGIES } from '../data/topologiesData';
 
@@ -30,231 +10,255 @@ interface LandingPageProps {
   onNavigate: (page: string, meta?: any) => void;
 }
 
+const modules = [
+  {
+    id: 'topology', eyebrow: 'DESIGN', title: 'Topology Studio',
+    description: 'Build a network visually. Place devices, connect links, configure addressing and inspect the structure as it evolves.',
+    icon: Network, tone: 'cyan', tag: 'Visual network design'
+  },
+  {
+    id: 'packet-trace', eyebrow: 'UNDERSTAND', title: 'Packet Journey',
+    description: 'Follow a packet through the simulated stack, from local delivery decisions to routing and encapsulation.',
+    icon: Route, tone: 'blue', tag: 'OSI · TCP/IP'
+  },
+  {
+    id: 'diagnostics', eyebrow: 'TROUBLESHOOT', title: 'Diagnostics',
+    description: 'Introduce lab faults, inspect symptoms and work through evidence-based explanations for common network issues.',
+    icon: Activity, tone: 'amber', tag: 'Guided fault analysis'
+  },
+  {
+    id: 'tools', eyebrow: 'CALCULATE', title: 'Engineering Toolkit',
+    description: 'Work with IPv4, subnetting, VLSM, address planning and practical network configuration references.',
+    icon: Calculator, tone: 'violet', tag: 'IPv4 · VLSM · IPAM'
+  },
+  {
+    id: 'labs', eyebrow: 'PRACTICE', title: 'Practical Labs',
+    description: 'Build confidence through structured scenarios, guided tasks and repeatable networking exercises.',
+    icon: Cpu, tone: 'green', tag: '15 guided labs'
+  },
+  {
+    id: 'security', eyebrow: 'DEFEND', title: 'Security Concepts',
+    description: 'Explore defensive networking concepts and safe, synthetic demonstrations in a controlled learning environment.',
+    icon: ShieldCheck, tone: 'rose', tag: 'Defensive learning'
+  }
+];
+
+const workflow = [
+  { n: '01', label: 'Plan', page: 'workspace', note: 'Start a project', icon: FolderKanban },
+  { n: '02', label: 'Design', page: 'topology', note: 'Build the topology', icon: Network },
+  { n: '03', label: 'Configure', page: 'tools', note: 'Address and segment', icon: Calculator },
+  { n: '04', label: 'Trace', page: 'packet-trace', note: 'Follow packet flow', icon: Route },
+  { n: '05', label: 'Test', page: 'terminal', note: 'Use the lab CLI', icon: Terminal },
+  { n: '06', label: 'Improve', page: 'diagnostics', note: 'Find the fault', icon: ShieldCheck }
+];
+
 export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
-  const workflowSteps = [
-    { num: '01', label: 'Create Project', page: 'workspace', desc: 'Define site requirements & user capacity' },
-    { num: '02', label: 'Build Network', page: 'topology', desc: 'Drag-and-drop routers, switches & hosts' },
-    { num: '03', label: 'Configure', page: 'topology', desc: 'Assign IPv4, subnets, gateways & VLANs' },
-    { num: '04', label: 'Test', page: 'terminal', desc: 'Execute ping, traceroute & show CLI' },
-    { num: '05', label: 'Trace', page: 'packet-trace', desc: 'Dissect packet headers L1 through L7' },
-    { num: '06', label: 'Break', page: 'diagnostics', desc: 'Inject IP conflicts, severed links & drops' },
-    { num: '07', label: 'Troubleshoot', page: 'diagnostics', desc: 'Analyze root causes & auto-remediate' },
-    { num: '08', label: 'Audit', page: 'topology', desc: 'Run NIST/Cisco compliance design audit' },
-    { num: '09', label: 'Document', page: 'workspace', desc: 'Export auto-generated engineering specs' },
-    { num: '10', label: 'Save', page: 'workspace', desc: 'Snapshot version history & sync to cloud' }
-  ];
-
-  const highlights = [
-    {
-      id: 'topology',
-      icon: Network,
-      title: 'Interactive 2D/3D Topology Canvas',
-      desc: 'Drag and drop Routers, L2/L3 Switches, PCs, Servers, Firewalls, and Cloud Gateways with real-time link validation, auto-save, and 3D projection.',
-      color: 'from-cyan-500/20 to-blue-500/20 border-cyan-500/30 text-cyan-400'
-    },
-    {
-      id: 'packet-trace',
-      icon: Activity,
-      title: 'Real-Time Packet Flow & OSI Inspector',
-      desc: 'Step through frame encapsulation, ARP resolutions, routing table lookups, TTL decrements, and firewall drops layer-by-layer.',
-      color: 'from-blue-500/20 to-indigo-500/20 border-blue-500/30 text-blue-400'
-    },
-    {
-      id: 'diagnostics',
-      icon: ShieldAlert,
-      title: '"Why Did This Packet Fail?" Engine',
-      desc: 'Multi-layer automated diagnostic troubleshooter pinpointing IP conflicts, wrong gateways, link cuts, and VLAN broadcast leaks with 1-click remediation.',
-      color: 'from-amber-500/20 to-orange-500/20 border-amber-500/30 text-amber-400'
-    },
-    {
-      id: 'labs',
-      icon: Cpu,
-      title: '15 Guided Practical Laboratories',
-      desc: 'Comprehensive step-by-step scenarios covering LAN fundamentals, Subnetting, VLAN trunking, OSPF routing, and ACL security with instant score verification.',
-      color: 'from-emerald-500/20 to-teal-500/20 border-emerald-500/30 text-emerald-400'
-    },
-    {
-      id: 'tools',
-      icon: Calculator,
-      title: 'Subnetting & Cisco Config Generator Hub',
-      desc: 'High-precision IPv4 calculators, VLSM generators, Cisco IOS running-config generators, syntax validators, 32-bit bit flippers, and PoE planners.',
-      color: 'from-purple-500/20 to-pink-500/20 border-purple-500/30 text-purple-400'
-    },
-    {
-      id: 'security',
-      icon: Lock,
-      title: 'Cybersecurity Attack & Defense Lab',
-      desc: 'Interactive visual simulations of ARP Poisoning, TCP SYN Floods, DHCP Starvation, DNS Cache Poisoning, and DAI/DNSSEC cryptographic defense.',
-      color: 'from-red-500/20 to-rose-500/20 border-red-500/30 text-red-400'
-    }
-  ];
-
   return (
-    <div className="space-y-16 py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto font-sans animate-fadeIn">
-      
-      {/* Hero Section */}
-      <section className="relative text-center space-y-6 pt-6 pb-8">
-        <div className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-full bg-cyan-950/60 border border-cyan-800/60 text-cyan-300 text-xs font-mono">
-          <Sparkles size={14} className="text-cyan-400" />
-          <span>Full-Stack Interactive Networking Laboratory Platform</span>
-        </div>
-
-        <h1 className="text-4xl sm:text-6xl font-extrabold text-white tracking-tight leading-tight max-w-4xl mx-auto">
-          Build Topologies. Simulate Packets. <br />
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-indigo-300 to-purple-400">
-            Master Real-World Networking.
-          </span>
-        </h1>
-
-        <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto font-normal leading-relaxed">
-          NET-LAB provides a complete, production-grade simulation environment to design networks, trace Layer 1-7 protocol journeys, troubleshoot packet drops, and complete hands-on labs.
-        </p>
-
-        {/* Primary CTA Buttons */}
-        <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
-          <button
-            onClick={() => onNavigate('topology')}
-            className="flex items-center space-x-2 px-6 py-3.5 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white font-bold text-sm shadow-xl shadow-cyan-500/20 transition-all font-mono scale-[1.02] hover:scale-[1.05]"
-          >
-            <Play size={16} />
-            <span>Launch Topology Studio</span>
-          </button>
-
-          <button
-            onClick={() => onNavigate('labs')}
-            className="flex items-center space-x-2 px-6 py-3.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-200 hover:text-white font-semibold text-sm transition-all font-mono"
-          >
-            <Cpu size={16} className="text-cyan-400" />
-            <span>Browse 15 Practical Labs</span>
-          </button>
-
-          <button
-            onClick={() => onNavigate('tools')}
-            className="flex items-center space-x-2 px-6 py-3.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-200 hover:text-white font-semibold text-sm transition-all font-mono"
-          >
-            <Calculator size={16} className="text-purple-400" />
-            <span>Engineering Calculators & Cisco Generator</span>
-          </button>
-        </div>
-
-        {/* Creator Attribution Badge */}
-        <div className="pt-2">
-          <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-xl bg-slate-900/80 border border-slate-800 text-xs font-mono text-slate-400">
-            <span>Architected & Engineered with Pride by</span>
-            <strong className="text-cyan-300 font-bold">Sandesh Bajgai</strong>
-          </div>
-        </div>
-      </section>
-
-      {/* CORE WORKFLOW RIBBON: 10 STEPS TO NETWORK MASTERY */}
-      <section className="p-6 rounded-3xl bg-slate-900/90 border border-slate-800 space-y-4 font-mono text-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-800">
-          <div className="flex items-center space-x-2">
-            <Radio size={16} className="text-cyan-400 animate-pulse" />
-            <span className="font-bold text-white uppercase tracking-wider text-sm">Core Engineering Lifecycle Workflow</span>
-          </div>
-          <span className="text-slate-400 text-[11px]">Click any stage to jump directly into the workspace</span>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-2">
-          {workflowSteps.map((step, idx) => (
-            <button
-              key={idx}
-              onClick={() => onNavigate(step.page)}
-              className="p-3 rounded-xl bg-slate-950 border border-slate-800/80 hover:border-cyan-500/60 hover:bg-slate-900 transition text-left group flex flex-col justify-between space-y-2"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold text-cyan-400">{step.num}</span>
-                <span className="w-1.5 h-1.5 rounded-full bg-slate-700 group-hover:bg-cyan-400" />
-              </div>
-              <div>
-                <div className="font-bold text-white group-hover:text-cyan-300 text-[11px] leading-tight">
-                  {step.label}
-                </div>
-                <div className="text-[9px] text-slate-500 mt-1 font-sans line-clamp-2 leading-tight">
-                  {step.desc}
-                </div>
-              </div>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {/* Core Feature Grid */}
-      <section className="space-y-6">
-        <div className="text-center space-y-2">
-          <h2 className="text-2xl font-bold text-white tracking-tight">
-            Integrated Network Simulation Ecosystem
-          </h2>
-          <p className="text-xs text-slate-400 max-w-xl mx-auto font-mono">
-            Every feature is fully implemented with mathematical accuracy and real-time state machines.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {highlights.map((item) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={item.id}
-                onClick={() => onNavigate(item.id)}
-                className={`p-6 rounded-2xl bg-slate-900 border transition-all cursor-pointer group hover:scale-[1.02] flex flex-col justify-between space-y-4 ${item.color}`}
-              >
-                <div className="space-y-3">
-                  <div className="p-3 rounded-xl bg-slate-950 w-fit border border-slate-800 group-hover:border-cyan-500/50 transition">
-                    <Icon size={22} />
-                  </div>
-                  <h3 className="text-base font-bold text-white group-hover:text-cyan-300 transition">
-                    {item.title}
-                  </h3>
-                  <p className="text-xs text-slate-300 leading-relaxed font-sans">
-                    {item.desc}
-                  </p>
-                </div>
-
-                <div className="flex items-center space-x-1.5 text-xs font-mono font-bold text-slate-400 group-hover:text-cyan-400 transition pt-2">
-                  <span>Open Module</span>
-                  <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Preset Topologies Quick-Launch Banner */}
-      <section className="p-8 rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 border border-slate-800 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h2 className="text-xl font-bold text-white">Instant Lab Starters</h2>
-            <p className="text-xs text-slate-400 mt-1 font-mono">Load pre-configured production topologies directly into the simulator.</p>
-          </div>
-          <button
-            onClick={() => onNavigate('topology')}
-            className="text-xs font-mono text-cyan-400 hover:underline flex items-center space-x-1"
-          >
-            <span>View All Topologies</span>
-            <ArrowRight size={12} />
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 font-mono text-xs">
-          {PRESET_TOPOLOGIES.map((top) => (
-            <div
-              key={top.id}
-              onClick={() => onNavigate('topology', { topology: top })}
-              className="p-4 rounded-xl bg-slate-950 border border-slate-800 hover:border-cyan-500/60 transition cursor-pointer space-y-2 group"
-            >
-              <div className="flex justify-between items-center text-slate-500 text-[10px]">
-                <span>{top.category}</span>
-                <span>{top.devices.length} Devices</span>
-              </div>
-              <h4 className="font-bold text-white group-hover:text-cyan-300 transition text-sm">{top.name}</h4>
-              <p className="text-[11px] text-slate-400 font-sans line-clamp-2 leading-snug">{top.description}</p>
+    <div className="lab-shell">
+      <div className="mx-auto max-w-[1320px] px-4 pb-20 pt-8 sm:px-6 lg:px-8 lg:pt-12">
+        <section className="lab-hero relative grid items-center gap-12 lg:grid-cols-[1.04fr_.96fr] lg:gap-10">
+          <div className="relative z-10">
+            <div className="lab-kicker mb-6 inline-flex items-center gap-2">
+              <span className="lab-live-dot" />
+              <span>INTERACTIVE NETWORKING WORKSPACE</span>
+              <span className="lab-kicker-divider" />
+              <span className="text-cyan-300">LOCAL-FIRST</span>
             </div>
-          ))}
+
+            <h1 className="lab-hero-title max-w-3xl text-[2.65rem] font-semibold leading-[1.04] tracking-[-.055em] text-white sm:text-6xl xl:text-[4.45rem]">
+              Learn networks by
+              <span className="lab-gradient-text block">building them.</span>
+            </h1>
+
+            <p className="mt-6 max-w-xl text-base leading-7 text-slate-300 sm:text-lg">
+              A hands-on lab for designing topologies, understanding packet flow, planning IP networks and troubleshooting simulated scenarios — all in one focused workspace.
+            </p>
+
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <button onClick={() => onNavigate('topology')} className="lab-button-primary group">
+                <Play size={16} fill="currentColor" />
+                Open Topology Studio
+                <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
+              </button>
+              <button onClick={() => onNavigate('labs')} className="lab-button-secondary">
+                <BookOpen size={16} />
+                Explore practical labs
+              </button>
+            </div>
+
+            <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3 text-xs text-slate-400">
+              <span className="inline-flex items-center gap-2"><ShieldCheck size={14} className="text-emerald-400" /> Safe, simulated exercises</span>
+              <span className="inline-flex items-center gap-2"><Zap size={14} className="text-cyan-300" /> No physical network required</span>
+              <span className="inline-flex items-center gap-2"><Layers size={14} className="text-violet-300" /> Learn at your own pace</span>
+            </div>
+          </div>
+
+          <div className="lab-preview-wrap relative mx-auto w-full max-w-[620px]">
+            <div className="lab-preview-glow" />
+            <div className="lab-preview relative">
+              <div className="flex items-center justify-between border-b border-white/[.07] px-5 py-4">
+                <div className="flex items-center gap-3">
+                  <div className="lab-preview-mark"><Network size={17} /></div>
+                  <div>
+                    <div className="text-sm font-semibold text-slate-100">Topology workspace</div>
+                    <div className="mt-0.5 font-mono text-[10px] text-slate-500">LAB / CAMPUS-NETWORK</div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/[.07] px-2.5 py-1 text-[10px] font-medium text-emerald-300">
+                  <span className="lab-live-dot lab-live-dot-green" /> SIMULATION
+                </div>
+              </div>
+
+              <div className="lab-topology-canvas">
+                <div className="lab-canvas-grid" />
+                <svg className="lab-topology-lines" viewBox="0 0 560 300" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M280 63 L145 145 L85 238" />
+                  <path d="M280 63 L280 145 L280 238" />
+                  <path d="M280 63 L415 145 L475 238" />
+                  <path d="M145 145 L280 145 L415 145" />
+                  <circle cx="280" cy="63" r="3" />
+                  <circle cx="145" cy="145" r="3" />
+                  <circle cx="415" cy="145" r="3" />
+                </svg>
+                <div className="lab-device lab-device-router">
+                  <div className="lab-device-icon"><Network size={20} /></div>
+                  <span>CORE-RTR</span><small>192.168.0.1</small>
+                </div>
+                <div className="lab-device lab-device-switch">
+                  <div className="lab-device-icon"><Workflow size={19} /></div>
+                  <span>SW-01</span><small>VLAN 10 / 20</small>
+                </div>
+                <div className="lab-device lab-device-switch lab-device-switch-right">
+                  <div className="lab-device-icon"><Workflow size={19} /></div>
+                  <span>SW-02</span><small>VLAN 30</small>
+                </div>
+                <div className="lab-device lab-device-client lab-client-left">
+                  <div className="lab-device-icon"><Server size={17} /></div>
+                  <span>SERVER</span><small>.10.10</small>
+                </div>
+                <div className="lab-device lab-device-client lab-client-mid">
+                  <div className="lab-device-icon"><Terminal size={17} /></div>
+                  <span>CLIENT-01</span><small>.10.21</small>
+                </div>
+                <div className="lab-device lab-device-client lab-client-right">
+                  <div className="lab-device-icon"><Server size={17} /></div>
+                  <span>SERVER-02</span><small>.30.10</small>
+                </div>
+                <div className="lab-canvas-label lab-label-top">CORE LAYER</div>
+                <div className="lab-canvas-label lab-label-bottom">ACCESS LAYER</div>
+              </div>
+
+              <div className="grid grid-cols-3 divide-x divide-white/[.07] border-t border-white/[.07]">
+                <div className="px-4 py-3.5"><div className="lab-metric-value">06</div><div className="lab-metric-label">DEVICES</div></div>
+                <div className="px-4 py-3.5"><div className="lab-metric-value">05</div><div className="lab-metric-label">LINKS</div></div>
+                <div className="px-4 py-3.5"><div className="lab-metric-value text-emerald-300">READY</div><div className="lab-metric-label">LAB STATE</div></div>
+              </div>
+            </div>
+            <div className="lab-float-note lab-float-note-top"><span className="lab-float-icon"><Radio size={14} /></span><span><b>Packet flow</b><small>Visualise each hop</small></span></div>
+            <div className="lab-float-note lab-float-note-bottom"><span className="lab-float-icon lab-float-icon-violet"><Layers size={14} /></span><span><b>Layer by layer</b><small>OSI & TCP/IP learning</small></span></div>
+          </div>
+        </section>
+
+        <section className="lab-proof-strip mt-16 grid grid-cols-2 gap-px overflow-hidden sm:grid-cols-4">
+          <div><strong>01</strong><span>DESIGN NETWORKS</span></div>
+          <div><strong>02</strong><span>TRACE PACKETS</span></div>
+          <div><strong>03</strong><span>PLAN IP RANGES</span></div>
+          <div><strong>04</strong><span>TROUBLESHOOT</span></div>
+        </section>
+
+        <section className="mt-24">
+          <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <div className="lab-section-eyebrow">THE WORKBENCH</div>
+              <h2 className="lab-section-title mt-2">Everything you need to <span>understand the network.</span></h2>
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-400">Move from theory to practice with connected tools. Each module has a clear job, so the interface stays useful instead of overwhelming.</p>
+            </div>
+            <button onClick={() => onNavigate('dashboard')} className="lab-text-link">View learning dashboard <ChevronRight size={15} /></button>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {modules.map((item, index) => {
+              const Icon = item.icon;
+              return (
+                <button key={item.id} onClick={() => onNavigate(item.id)} className="lab-module-card group text-left" data-tone={item.tone}>
+                  <div className="flex items-start justify-between">
+                    <div className="lab-module-icon"><Icon size={20} /></div>
+                    <span className="lab-module-index">0{index + 1}</span>
+                  </div>
+                  <div className="mt-7">
+                    <div className="lab-module-eyebrow">{item.eyebrow}</div>
+                    <h3 className="mt-2 text-lg font-semibold tracking-tight text-white">{item.title}</h3>
+                    <p className="mt-2 min-h-[66px] text-sm leading-6 text-slate-400">{item.description}</p>
+                  </div>
+                  <div className="mt-6 flex items-center justify-between border-t border-white/[.07] pt-4">
+                    <span className="font-mono text-[10px] tracking-wide text-slate-500">{item.tag}</span>
+                    <span className="lab-card-arrow"><ArrowRight size={15} /></span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="mt-24 grid gap-8 lg:grid-cols-[.82fr_1.18fr]">
+          <div className="flex flex-col justify-center">
+            <div className="lab-section-eyebrow">A PRACTICAL LEARNING LOOP</div>
+            <h2 className="lab-section-title mt-3">From first diagram to <span>confident troubleshooting.</span></h2>
+            <p className="mt-4 text-sm leading-6 text-slate-400">Follow a workflow that mirrors how network problems are approached: plan the goal, build a model, configure it, test the result and investigate what breaks.</p>
+            <button onClick={() => onNavigate('labs')} className="lab-button-secondary mt-6 w-fit">Start a guided lab <ArrowRight size={15} /></button>
+          </div>
+          <div className="lab-workflow-grid">
+            {workflow.map((step) => {
+              const Icon = step.icon;
+              return <button key={step.n} onClick={() => onNavigate(step.page)} className="lab-workflow-step group">
+                <span className="lab-step-number">{step.n}</span>
+                <span className="lab-step-icon"><Icon size={17} /></span>
+                <span className="min-w-0"><b>{step.label}</b><small>{step.note}</small></span>
+                <ArrowRight size={14} className="lab-step-arrow" />
+              </button>;
+            })}
+          </div>
+        </section>
+
+        <section className="mt-24">
+          <div className="mb-6 flex items-end justify-between gap-4">
+            <div>
+              <div className="lab-section-eyebrow">READY-MADE SCENARIOS</div>
+              <h2 className="lab-section-title mt-2">Start with a <span>working topology.</span></h2>
+              <p className="mt-2 text-sm text-slate-400">Open a preset and explore how its devices and links fit together.</p>
+            </div>
+            <button onClick={() => onNavigate('topology')} className="lab-text-link shrink-0">All topologies <ChevronRight size={15} /></button>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {PRESET_TOPOLOGIES.slice(0, 4).map((top, index) => (
+              <button key={top.id} onClick={() => onNavigate('topology', { topology: top })} className="lab-preset-card text-left">
+                <div className="flex items-center justify-between">
+                  <span className="lab-preset-number">SCENARIO 0{index + 1}</span>
+                  <span className="lab-preset-count">{top.devices.length} NODES</span>
+                </div>
+                <h3 className="mt-5 text-sm font-semibold text-slate-100">{top.name}</h3>
+                <p className="mt-2 line-clamp-2 text-xs leading-5 text-slate-400">{top.description}</p>
+                <div className="mt-5 flex items-center gap-2 text-[11px] font-medium text-cyan-300">Load scenario <ArrowRight size={13} /></div>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className="lab-bottom-cta mt-24">
+          <div className="relative z-10 max-w-2xl">
+            <div className="lab-section-eyebrow">YOUR NEXT LAB STARTS HERE</div>
+            <h2 className="mt-3 text-2xl font-semibold tracking-tight text-white sm:text-3xl">Stop memorising diagrams. Start understanding how they work.</h2>
+            <p className="mt-3 text-sm leading-6 text-slate-300">Build a small topology, test a connection and learn from the result. The best way to learn networking is to work through it.</p>
+            <button onClick={() => onNavigate('topology')} className="lab-button-primary mt-6">Launch the lab <ArrowRight size={16} /></button>
+          </div>
+          <div className="lab-cta-orbit" aria-hidden="true"><Network size={84} strokeWidth={0.8} /></div>
+        </section>
+
+        <div className="mt-10 flex flex-col gap-2 border-t border-white/[.07] pt-6 text-[11px] text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+          <span>NET-LAB · Built for practical networking education</span>
+          <span className="inline-flex items-center gap-2"><LockKeyhole size={12} /> Simulated environment — does not scan or modify real networks</span>
         </div>
-      </section>
+      </div>
     </div>
   );
 };
